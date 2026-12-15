@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WhatsApp simulado — Cobranças de Delivery VIP</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    min-height: 100%;
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: radial-gradient(circle at 20% 10%, #1f3b34 0%, #0b141a 55%, #071014 100%);
+    color: #e9edef;
+  }
+  .app {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding: 22px 16px;
+  }
+  .phone {
+    width: 420px;
+    height: 780px;
+    max-height: calc(100vh - 44px);
+    background: #0b141a;
+    border-radius: 34px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255,255,255,0.07);
+    position: relative;
+  }
+  .fake-status {
+    height: 26px;
+    background: #075e54;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 18px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.2px;
+    flex-shrink: 0;
+  }
+  .chat-header {
+    background: #075e54;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px 11px;
+    flex-shrink: 0;
+  }
+  .avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(145deg, #25d366, #128c7e);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 16px;
+    color: #ffffff;
+    flex-shrink: 0;
+  }
+  .contact-info { flex: 1; min-width: 0; }
+  .contact-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .contact-status { font-size: 11.5px; color: #d4f5e9; opacity: 0.95; }
+  .header-btn {
+    background: rgba(255,255,255,0.14);
+    border: 0;
+    color: #ffffff;
+    border-radius: 16px;
+    padding: 6px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .header-btn:hover { background: rgba(255,255,255,0.24); }
+  .chat {
+    flex: 1;
+    overflow-y: auto;
+    padding: 14px 10px 18px;
+    background-color: #efeae1;
+    background-image:
+      radial-gradient(rgba(11, 20, 26, 0.06) 1px, transparent 1px),
+      radial-gradient(rgba(11, 20, 26, 0.04) 1px, transparent 1px);
+    background-size: 26px 26px, 13px 13px;
+    background-position: 0 0, 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .row { display: flex; width: 100%; }
+  .row.bot { justify-content: flex-start; }
+  .row.user { justify-content: flex-end; }
+  .bubble {
+    max-width: 86%;
+    padding: 7px 9px 6px;
+    border-radius: 9px;
+    font-size: 13.8px;
+    line-height: 1.42;
+    color: #111b21;
+    box-shadow: 0 1px 1px rgba(11, 20, 26, 0.15);
+    word-wrap: break-word;
+    white-space: pre-wrap;
+  }
+  .row.bot .bubble { background: #ffffff; border-top-left-radius: 2px; }
+  .row.user .bubble { background: #d9fdd3; border-top-right-radius: 2px; }
+  .meta {
+    display: block;
+    text-align: right;
+    font-size: 10.5px;
+    color: #667781;
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+  .title-line { font-weight: 700; margin-bottom: 3px; }
+  .muted { color: #667781; }
+  .good { color: #128c7e; font-weight: 600; }
+  .warn { color: #b26a00; font-weight: 600; }
+  .bad { color: #b42318; font-weight: 600; }
+  .divider-line { border-top: 1px solid #e5e1d8; margin: 5px 0; }
+  .kv { display: flex; justify-content: space-between; gap: 12px; }
+  .kv span:last-child { font-weight: 600; text-align: right; }
+  .buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+    white-space: normal;
+  }
+  .quick-btn {
+    border: 1px solid #25d366;
+    background: #f4fff9;
+    color: #0b6b53;
+    border-radius: 18px;
+    padding: 6px 11px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.05s;
+  }
+  .quick-btn:hover { background: #dcfce7; }
+  .quick-btn:active { transform: scale(0.98); }
+  .quick-btn.danger { border-color: #f0a7a0; background: #fff5f4; color: #9f1c14; }
+  .quick-btn.danger:hover { background: #fee4e2; }
+  .quick-btn.neutral { border-color: #b8c4c9; background: #f7f9fa; color: #334155; }
+  .quick-btn:disabled { opacity: 0.45; cursor: default; }
+  .typing { display: inline-flex; gap: 4px; align-items: center; padding: 3px 1px; }
+  .typing i {
+    width: 6px; height: 6px; border-radius: 50%; background: #8696a0;
+    animation: blink 1.2s infinite ease-in-out;
+  }
+  .typing i:nth-child(2) { animation-delay: 0.18s; }
+  .typing i:nth-child(3) { animation-delay: 0.36s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
+  .composer {
+    background: #f0f2f5;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    flex-shrink: 0;
+  }
+  .composer input {
+    flex: 1;
+    border: 0;
+    border-radius: 20px;
+    padding: 10px 13px;
+    font-size: 13px;
+    background: #ffffff;
+    color: #8696a0;
+    outline: none;
+  }
+  .composer button {
+    width: 38px; height: 38px; border-radius: 50%; border: 0;
+    background: #25d366; color: #ffffff; font-size: 16px; cursor: default;
+  }
+  .panel {
+    width: 340px;
+    background: rgba(17, 27, 33, 0.88);
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 20px;
+    padding: 18px 18px 16px;
+    box-shadow: 0 18px 45px rgba(0,0,0,0.35);
+  }
+  .panel h1 { font-size: 17px; margin: 0 0 4px; }
+  .panel p.sub { margin: 0 0 14px; font-size: 12.5px; color: #aebac1; line-height: 1.45; }
+  .panel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: #8696a0; margin: 16px 0 8px; }
+  .stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+  .stage {
+    display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #8696a0;
+    padding: 5px 8px; border-radius: 8px; transition: background 0.2s, color 0.2s;
+  }
+  .stage .dot {
+    width: 8px; height: 8px; border-radius: 50%; background: #3b4a54; flex-shrink: 0;
+  }
+  .stage.active { background: rgba(37, 211, 102, 0.14); color: #dcfce7; }
+  .stage.active .dot { background: #25d366; box-shadow: 0 0 0 4px rgba(37,211,102,0.16); }
+  .stage.done { color: #aebac1; }
+  .stage.done .dot { background: #53bdeb; }
+  .mini-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .mini-card {
+    background: rgba(255,255,255,0.05); border-radius: 10px; padding: 8px 9px;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+  .mini-card .label { font-size: 10.5px; color: #8696a0; margin-bottom: 2px; }
+  .mini-card .value { font-size: 13px; font-weight: 600; color: #e9edef; }
+  .panel-note {
+    margin-top: 14px; font-size: 11.5px; color: #8696a0; line-height: 1.45;
+    border-top: 1px solid rgba(255,255,255,0.08); padding-top: 12px;
+  }
+  .panel-note code { color: #c7d6dc; }
+  .error-banner {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: #b42318; color: #ffffff; padding: 9px 14px;
+    font-size: 12.5px; font-weight: 600; box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+  }
+  .noscript {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 101;
+    background: #b42318; color: #ffffff; padding: 12px 16px;
+    font-size: 13px; line-height: 1.45;
+  }
+  @media (max-width: 880px) {
+    .app { flex-direction: column; align-items: center; gap: 18px; padding: 12px; }
+    .phone { width: 100%; max-width: 460px; height: 760px; max-height: 86vh; border-radius: 26px; }
+    .panel { width: 100%; max-width: 460px; }
+  }
+</style>
+</head>
+<body>
+<noscript>
+  <div class="noscript">
+    Esta simulação precisa de JavaScript habilitado. Se você abriu a página dentro de um
+    visualizador que bloqueia scripts, rode no terminal:
+    <code>cd apps/cobranca-delivery &amp;&amp; python -m cobranca_delivery --servir</code>
+    e abra o endereço exibido no navegador.
+  </div>
+</noscript>
+<div id="errorBanner" class="error-banner" hidden></div>
+<div class="app">
+  <div class="phone">
+    <div class="fake-status">
+      <span id="clock">09:00</span>
+      <span>VIP · simulação</span>
+      <span>4G ▮▮▮ 100%</span>
+    </div>
+    <div class="chat-header">
+      <div class="avatar">M</div>
+      <div class="contact-info">
+        <div class="contact-name">Midas · Cobranças Delivery</div>
+        <div class="contact-status" id="contactStatus">online · bot simulado</div>
+      </div>
+      <button class="header-btn" id="speedBtn" title="Acelerar animação">⚡ 1x</button>
+    </div>
+    <div class="chat" id="chat" aria-live="polite"></div>
+    <div class="composer">
+      <input disabled placeholder="Simulação — responda pelos botões acima">
+      <button disabled title="Envio desabilitado na simulação">➤</button>
+    </div>
+  </div>
+
+  <aside class="panel">
+    <h1>Por trás da conversa</h1>
+    <p class="sub">A mesma execução de <code>cobranca_delivery</code>, apresentada como conversa de WhatsApp.</p>
+
+    <h2>Etapas do fluxo</h2>
+    <ul class="stages" id="stages">
+      <li class="stage" data-stage="ingestao"><span class="dot"></span>Ingestão das entregas</li>
+      <li class="stage" data-stage="calculo"><span class="dot"></span>Cálculo determinístico</li>
+      <li class="stage" data-stage="excecoes"><span class="dot"></span>Exceções e risco</li>
+      <li class="stage" data-stage="politica"><span class="dot"></span>Policy Engine · aprovações</li>
+      <li class="stage" data-stage="encaminhamento"><span class="dot"></span>Encaminhamentos</li>
+      <li class="stage" data-stage="conciliacao"><span class="dot"></span>Conciliação</li>
+      <li class="stage" data-stage="fechamento"><span class="dot"></span>Fechamento do ciclo</li>
+    </ul>
+
+    <h2>Números ao vivo</h2>
+    <div class="mini-totals">
+      <div class="mini-card"><div class="label">Cobrança emitida</div><div class="value" id="vEmitida">—</div></div>
+      <div class="mini-card"><div class="label">Cobrança recebida</div><div class="value" id="vRecebida">—</div></div>
+      <div class="mini-card"><div class="label">Repasse emitido</div><div class="value" id="vRepasse">—</div></div>
+      <div class="mini-card"><div class="label">Margem prevista</div><div class="value" id="vMargem">—</div></div>
+    </div>
+
+    <div class="panel-note">
+      <strong>Simulação local.</strong> Nenhuma mensagem real do WhatsApp é enviada e nenhum sistema financeiro é acionado.
+      Relatório completo em <code>saida/relatorio.md</code>.
+      <span id="eventCount"></span>
+    </div>
+  </aside>
+</div>
+
+<script>
+const SIM = {"simulado":true,"tabela_versao":"2026-12-01","periodo":{"inicio":"2026-12-01","fim":"2026-12-15"},"status":"FECHADO_COM_PENDENCIAS","totais":{"entregas_recebidas":13,"entregas_cobradas":7,"entregas_aguardando_aprovacao":3,"entregas_rejeitadas":1,"entregas_retidas":1,"entregas_sem_cobranca":1,"cobranca_emitida":12624.3,"cobranca_recebida":6932.7,"cobranca_em_aberto":2789.1,"cobranca_atrasada":2902.5,"cobranca_aberta_total":5691.6,"repasse_emitido":5534.85,"repasse_pago":4429.3,"repasse_em_aberto":1105.55,"custo_proprio":1622.97,"margem_prevista":5466.48,"margem_realizada":880.43},"itens":[{"id":"DL-1001","lote":"L-2026-1201","cliente":"Auto Center Silva Ltda","uf":"SP","cidade":"São Paulo","modalidade":"propria","transportadora":null,"distancia_km":45,"status_entrega":"entregue","comprovante":"ok","frete_cliente":512.4,"custo_total":139.61,"margem_prevista":372.79,"risco":0,"decisao":"aprovado_automatico","motivo":"Risco 0 <= 30 e frete R$ 512.40 <= R$ 2500.00; comprovante válido.","aprovador":null,"justificativa":null,"ocorrencias":[],"cobranca_id":"COB-DL-1001","cobranca_status":"recebido","repasse_id":null,"repasse_status":null,"custo_proprio_valor":139.61},{"id":"DL-1002","lote":"L-2026-1202","cliente":"Comércio de Veículos Niterói","uf":"RJ","cidade":"Niterói","modalidade":"terceiro","transportadora":"TransRota Logística","distancia_km":120,"status_entrega":"entregue","comprovante":"ok","frete_cliente":971.2,"custo_total":760.0,"margem_prevista":211.2,"risco":25,"decisao":"aprovado_humano","motivo":"Aprovado por humano após análise das exceções.","aprovador":"Marina (Financeiro)","justificativa":"Negociação da viagem confirmada por e-mail com a TransRota; aditivo registrado.","ocorrencias":[{"codigo":"DIVERGENCIA_REPASSE_TERCEIRO","descricao":"Valor negociado com a transportadora difere da tabela em 13.00%.","severidade":"alerta","impacto_risco":25,"requer_humano":true,"recomendacao":"Conferir contrato/negociação da viagem antes de encaminhar o repasse."}],"cobranca_id":"COB-DL-1002","cobranca_status":"em_aberto","repasse_id":"REP-DL-1002","repasse_status":"pago","custo_proprio_valor":null},{"id":"DL-1003","lote":"L-2026-1203","cliente":"Minas Motors BH","uf":"MG","cidade":"Belo Horizonte","modalidade":"propria","transportadora":null,"distancia_km":210,"status_entrega":"entregue","comprovante":"ausente","frete_cliente":1228.5,"custo_total":401.62,"margem_prevista":826.88,"risco":40,"decisao":"aguardando_aprovacao","motivo":"Exige aprovação humana e não há decisão registrada.","aprovador":null,"justificativa":null,"ocorrencias":[{"codigo":"COMPROVANTE_AUSENTE","descricao":"Comprovante de entrega ausente.","severidade":"alerta","impacto_risco":40,"requer_humano":true,"recomendacao":"Solicitar comprovante assinado/foto ao transportador ou motorista antes de cobrar."}],"cobranca_id":null,"cobranca_status":null,"repasse_id":null,"repasse_status":null,"custo_proprio_valor":null},{"id":"DL-1004","lote":"L-2026-1204","cliente":"Veículos Curitiba Premium","uf":"PR","cidade":"Curitiba","modalidade":"terceiro","transportadora":"Sul Cargas","distancia_km":380,"status_entrega":"entregue","comprovante":"ok","frete_cliente":1920.1,"custo_total":1063.45,"margem_prevista":856.65,"risco":0,"decisao":"aprovado_automatico","motivo":"Risco 0 <= 30 e frete R$ 1920.10 <= R$ 2500.00; comprovante válido.","aprovador":null,"justificativa":null,"ocorrencias":[],"cobranca_id":"COB-DL-1004","cobranca_status":"recebido","repasse_id":"REP-DL-1004","repasse_status":"pago","custo_proprio_valor":null},{"id":"DL-1005","lote":"L-2026-1205","cliente":"Bahia Veículos Salvador","uf":"BA","cidade":"Salvador","modalidade":"terceiro","transportadora":"Nordeste Trans","distancia_km":820,"status_entrega":"entregue","comprovante":"ok","frete_cliente":3843.8,"custo_total":2605.85,"margem_prevista":1237.95,"risco":15,"decisao":"aprovado_humano","motivo":"Aprovado por humano após análise das exceções.","aprovador":"Marina (Financeiro)","justificativa":"Entrega de longo curso conferida contra contrato e comprovante.","ocorrencias":[{"codigo":"VALOR_ACIMA_LIMITE_AUTOMATICO","descricao":"Frete do cliente acima do limite de aprovação automática (R$ 3843.80 > R$ 2500.00).","severidade":"alerta","impacto_risco":15,"requer_humano":true,"recomendacao":"Encaminhar para aprovação humana da faixa de valor."}],"cobranca_id":"COB-DL-1005","cobranca_status":"recebido","repasse_id":"REP-DL-1005","repasse_status":"pago","custo_proprio_valor":null},{"id":"DL-1006","lote":"L-2026-1206","cliente":"Garagens Porto Alegre SA","uf":"RS","cidade":"Porto Alegre","modalidade":"propria","transportadora":null,"distancia_km":610,"status_entrega":"entregue","comprovante":"ok","frete_cliente":2902.5,"custo_total":1270.62,"margem_prevista":1631.88,"risco":15,"decisao":"aprovado_humano","motivo":"Aprovado por humano após análise das exceções.","aprovador":"Marina (Financeiro)","justificativa":"Frete própria acima da faixa automática; diária confirmada no relatório de rota.","ocorrencias":[{"codigo":"VALOR_ACIMA_LIMITE_AUTOMATICO","descricao":"Frete do cliente acima do limite de aprovação automática (R$ 2902.50 > R$ 2500.00).","severidade":"alerta","impacto_risco":15,"requer_humano":true,"recomendacao":"Encaminhar para aprovação humana da faixa de valor."}],"cobranca_id":"COB-DL-1006","cobranca_status":"atrasado","repasse_id":null,"repasse_status":null,"custo_proprio_valor":1270.62},{"id":"DL-1007","lote":"L-2026-1207","cliente":"Centro-Oeste Automóveis","uf":"GO","cidade":"Goiânia","modalidade":"terceiro","transportadora":"Cerrado Express","distancia_km":280,"status_entrega":"entregue_com_avaria","comprovante":"ok","frete_cliente":1286.0,"custo_total":878.0,"margem_prevista":408.0,"risco":30,"decisao":"rejeitado","motivo":"Rejeitado por humano após análise das exceções.","aprovador":"Marina (Financeiro)","justificativa":"Avaria em aberto com o cliente; cobrança permanece retida para revisão.","ocorrencias":[{"codigo":"AVARIA_REGISTRADA","descricao":"Entrega concluída com avaria registrada.","severidade":"alerta","impacto_risco":30,"requer_humano":true,"recomendacao":"Revisar desconto, acordo ou retenção da cobrança com o cliente antes de encaminhar."}],"cobranca_id":null,"cobranca_status":null,"repasse_id":null,"repasse_status":null,"custo_proprio_valor":null},{"id":"DL-1008","lote":"L-2026-1208","cliente":"Capital Motors DF","uf":"DF","cidade":"Brasília","modalidade":"terceiro","transportadora":"TransRota Logística","distancia_km":230,"status_entrega":"em_transito","comprovante":null,"frete_cliente":1199.1,"custo_total":804.82,"margem_prevista":394.28,"risco":0,"decisao":"retido","motivo":"Status da entrega é 'em_transito'; ainda não há conclusão para faturar.","aprovador":null,"justificativa":null,"ocorrencias":[{"codigo":"ENTREGA_NAO_CONCLUIDA","descricao":"Status da entrega é 'em_transito'; ainda não há conclusão para faturar.","severidade":"bloqueio","impacto_risco":0,"requer_humano":false,"recomendacao":"Manter retido até a confirmação de entrega e o comprovante."}],"cobranca_id":null,"cobranca_status":null,"repasse_id":null,"repasse_status":null,"custo_proprio_valor":null},{"id":"DL-1009","lote":"L-2026-1209","cliente":"Campinas Seminovos","uf":"SP","cidade":"Campinas","modalidade":"propria","transportadora":null,"distancia_km":95,"status_entrega":"entregue","comprovante":"ok","frete_cliente":656.4,"custo_total":212.74,"margem_prevista":443.66,"risco":0,"decisao":"aprovado_automatico","motivo":"Risco 0 <= 30 e frete R$ 656.40 <= R$ 2500.00; comprovante válido.","aprovador":null,"justificativa":null,"ocorrencias":[],"cobranca_id":"COB-DL-1009","cobranca_status":"recebido","repasse_id":null,"repasse_status":null,"custo_proprio_valor":212.74},{"id":"DL-1010","lote":"L-2026-1210","cliente":"Ilha Veículos Florianópolis","uf":"SC","cidade":"Florianópolis","modalidade":"terceiro","transportadora":"Sul Cargas","distancia_km":520,"status_entrega":"entregue","comprovante":"ilegivel","frete_cliente":2151.2,"custo_total":1458.9,"margem_prevista":692.3,"risco":25,"decisao":"aguardando_aprovacao","motivo":"Exige aprovação humana e não há decisão registrada.","aprovador":null,"justificativa":null,"ocorrencias":[{"codigo":"COMPROVANTE_ILEGIVEL","descricao":"Comprovante de entrega ilegível.","severidade":"alerta","impacto_risco":25,"requer_humano":true,"recomendacao":"Pedir reenvio do comprovante legível ou validar por outro meio."}],"cobranca_id":null,"cobranca_status":null,"repasse_id":null,"repasse_status":null,"custo_proprio_valor":null},{"id":"DL-1011","lote":"L-2026-1211","cliente":"Pernambuco Veículos Recife","uf":"PE","cidade":"Recife","modalidade":"terceiro","transportadora":"Nordeste Trans","distancia_km":730,"status_entrega":"entregue","comprovante":"ok","frete_cliente":3265.0,"custo_total":1900.0,"margem_prevista":1365.0,"risco":40,"decisao":"aguardando_aprovacao","motivo":"Exige aprovação humana e não há decisão registrada.","aprovador":null,"justificativa":null,"ocorrencias":[{"codigo":"DIVERGENCIA_REPASSE_TERCEIRO","descricao":"Valor negociado com a transportadora difere da tabela em -12.00%.","severidade":"alerta","impacto_risco":25,"requer_humano":true,"recomendacao":"Conferir contrato/negociação da viagem antes de encaminhar o repasse."},{"codigo":"VALOR_ACIMA_LIMITE_AUTOMATICO","descricao":"Frete do cliente acima do limite de aprovação automática (R$ 3265.00 > R$ 2500.00).","severidade":"alerta","impacto_risco":15,"requer_humano":true,"recomendacao":"Encaminhar para aprovação humana da faixa de valor."}],"cobranca_id":null,"cobranca_status":null,"repasse_id":null,"repasse_status":null,"custo_proprio_valor":null},{"id":"DL-1012","lote":"L-2026-1212","cliente":"Triângulo Motors","uf":"MG","cidade":"Uberlândia","modalidade":"propria","transportadora":null,"distancia_km":560,"status_entrega":"cancelada","comprovante":null,"frete_cliente":1794.0,"custo_total":838.0,"margem_prevista":956.0,"risco":0,"decisao":"sem_cobranca","motivo":"Entrega cancelada (regra ENTREGA_CANCELADA).","aprovador":null,"justificativa":null,"ocorrencias":[{"codigo":"ENTREGA_CANCELADA","descricao":"Entrega cancelada; não há serviço prestado a cobrar.","severidade":"bloqueio","impacto_risco":0,"requer_humano":false,"recomendacao":"Encerrar sem cobrança e conferir se houve taxa de cancelamento contratual."}],"cobranca_id":null,"cobranca_status":null,"repasse_id":null,"repasse_status":null,"custo_proprio_valor":null},{"id":"DL-1013","lote":"L-2026-1213","cliente":"Maringá Automóveis","uf":"PR","cidade":"Maringá","modalidade":"terceiro","transportadora":"Sul Cargas","distancia_km":420,"status_entrega":"entregue","comprovante":"ok","frete_cliente":1817.9,"custo_total":1105.55,"margem_prevista":712.35,"risco":0,"decisao":"aprovado_automatico","motivo":"Risco 0 <= 30 e frete R$ 1817.90 <= R$ 2500.00; comprovante válido.","aprovador":null,"justificativa":null,"ocorrencias":[],"cobranca_id":"COB-DL-1013","cobranca_status":"em_aberto","repasse_id":"REP-DL-1013","repasse_status":"em_aberto","custo_proprio_valor":null}],"cobrancas":[{"id":"COB-DL-1001","tipo":"cobranca_cliente","entrega_id":"DL-1001","destinatario":"Auto Center Silva Ltda","valor":512.4,"status":"recebido","chave":"cobranca:DL-1001"},{"id":"COB-DL-1002","tipo":"cobranca_cliente","entrega_id":"DL-1002","destinatario":"Comércio de Veículos Niterói","valor":971.2,"status":"em_aberto","chave":"cobranca:DL-1002"},{"id":"COB-DL-1004","tipo":"cobranca_cliente","entrega_id":"DL-1004","destinatario":"Veículos Curitiba Premium","valor":1920.1,"status":"recebido","chave":"cobranca:DL-1004"},{"id":"COB-DL-1005","tipo":"cobranca_cliente","entrega_id":"DL-1005","destinatario":"Bahia Veículos Salvador","valor":3843.8,"status":"recebido","chave":"cobranca:DL-1005"},{"id":"COB-DL-1006","tipo":"cobranca_cliente","entrega_id":"DL-1006","destinatario":"Garagens Porto Alegre SA","valor":2902.5,"status":"atrasado","chave":"cobranca:DL-1006"},{"id":"COB-DL-1009","tipo":"cobranca_cliente","entrega_id":"DL-1009","destinatario":"Campinas Seminovos","valor":656.4,"status":"recebido","chave":"cobranca:DL-1009"},{"id":"COB-DL-1013","tipo":"cobranca_cliente","entrega_id":"DL-1013","destinatario":"Maringá Automóveis","valor":1817.9,"status":"em_aberto","chave":"cobranca:DL-1013"}],"repasses":[{"id":"REP-DL-1002","tipo":"repasse_terceiro","entrega_id":"DL-1002","destinatario":"TransRota Logística","valor":760.0,"status":"pago","chave":"repasse:DL-1002"},{"id":"REP-DL-1004","tipo":"repasse_terceiro","entrega_id":"DL-1004","destinatario":"Sul Cargas","valor":1063.45,"status":"pago","chave":"repasse:DL-1004"},{"id":"REP-DL-1005","tipo":"repasse_terceiro","entrega_id":"DL-1005","destinatario":"Nordeste Trans","valor":2605.85,"status":"pago","chave":"repasse:DL-1005"},{"id":"REP-DL-1013","tipo":"repasse_terceiro","entrega_id":"DL-1013","destinatario":"Sul Cargas","valor":1105.55,"status":"em_aberto","chave":"repasse:DL-1013"}],"custos_proprios":[{"id":"CUS-DL-1001","tipo":"custo_proprio","entrega_id":"DL-1001","destinatario":"Frota própria","valor":139.61,"status":"apropriado","chave":null},{"id":"CUS-DL-1006","tipo":"custo_proprio","entrega_id":"DL-1006","destinatario":"Frota própria","valor":1270.62,"status":"apropriado","chave":null},{"id":"CUS-DL-1009","tipo":"custo_proprio","entrega_id":"DL-1009","destinatario":"Frota própria","valor":212.74,"status":"apropriado","chave":null}],"pendencias_financeiras":[{"tipo":"cobranca_cliente","entrega_id":"DL-1002","destinatario":"Comércio de Veículos Niterói","valor":971.2,"status":"em_aberto"},{"tipo":"cobranca_cliente","entrega_id":"DL-1006","destinatario":"Garagens Porto Alegre SA","valor":2902.5,"status":"atrasado"},{"tipo":"cobranca_cliente","entrega_id":"DL-1013","destinatario":"Maringá Automóveis","valor":1817.9,"status":"em_aberto"},{"tipo":"repasse_terceiro","entrega_id":"DL-1013","destinatario":"Sul Cargas","valor":1105.55,"status":"em_aberto"}],"aprovacoes_pendentes":[{"entrega_id":"DL-1003","cliente":"Minas Motors BH","frete_cliente":1228.5,"risco":40,"excecoes":["COMPROVANTE_AUSENTE"],"recomendacoes":["Solicitar comprovante assinado/foto ao transportador ou motorista antes de cobrar."]},{"entrega_id":"DL-1010","cliente":"Ilha Veículos Florianópolis","frete_cliente":2151.2,"risco":25,"excecoes":["COMPROVANTE_ILEGIVEL"],"recomendacoes":["Pedir reenvio do comprovante legível ou validar por outro meio."]},{"entrega_id":"DL-1011","cliente":"Pernambuco Veículos Recife","frete_cliente":3265.0,"risco":40,"excecoes":["DIVERGENCIA_REPASSE_TERCEIRO","VALOR_ACIMA_LIMITE_AUTOMATICO"],"recomendacoes":["Conferir contrato/negociação da viagem antes de encaminhar o repasse.","Encaminhar para aprovação humana da faixa de valor."]}],"itens_fora_do_fechamento":[{"entrega_id":"DL-1003","cliente":"Minas Motors BH","status":"aguardando_aprovacao","motivo":"Exige aprovação humana e não há decisão registrada."},{"entrega_id":"DL-1007","cliente":"Centro-Oeste Automóveis","status":"rejeitado","motivo":"Rejeitado por humano após análise das exceções."},{"entrega_id":"DL-1008","cliente":"Capital Motors DF","status":"retido","motivo":"Status da entrega é 'em_transito'; ainda não há conclusão para faturar."},{"entrega_id":"DL-1010","cliente":"Ilha Veículos Florianópolis","status":"aguardando_aprovacao","motivo":"Exige aprovação humana e não há decisão registrada."},{"entrega_id":"DL-1011","cliente":"Pernambuco Veículos Recife","status":"aguardando_aprovacao","motivo":"Exige aprovação humana e não há decisão registrada."},{"entrega_id":"DL-1012","cliente":"Triângulo Motors","status":"sem_cobranca","motivo":"Entrega cancelada (regra ENTREGA_CANCELADA)."}],"total_eventos":81};
+
+const state = {
+  totais: JSON.parse(JSON.stringify(SIM.totais)),
+  pendencias: SIM.pendencias_financeiras.map(p => ({ ...p })),
+  fora: SIM.itens_fora_do_fechamento.map(p => ({ ...p })),
+  pendentes: SIM.aprovacoes_pendentes.map(p => ({ ...p })),
+  encaminhamentos: [
+    ...SIM.cobrancas.map(c => ({ ...c })),
+    ...SIM.repasses.map(r => ({ ...r })),
+    ...SIM.custos_proprios.map(c => ({ ...c }))
+  ],
+  respostas: {},
+  speed: 1
+};
+
+const chat = document.getElementById('chat');
+let clockMinutes = 9 * 60;
+
+function brl(v) {
+  if (v === null || v === undefined) return '—';
+  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v));
+}
+function esc(s) {
+  const texto = (s === null || s === undefined) ? '' : String(s);
+  return texto.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function nowTime() {
+  const h = Math.floor(clockMinutes / 60) % 24;
+  const m = clockMinutes % 60;
+  clockMinutes += 1;
+  const text = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  document.getElementById('clock').textContent = text;
+  return text;
+}
+function scrollToBottom() {
+  chat.scrollTop = chat.scrollHeight;
+}
+function wait(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms / state.speed));
+}
+function addBubble(sender, html, options = {}) {
+  const row = document.createElement('div');
+  row.className = `row ${sender}`;
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.innerHTML = `${html}<span class="meta">${nowTime()}${sender === 'user' ? ' ✓✓' : ''}</span>`;
+  if (options.buttons && options.buttons.length) {
+    const buttons = document.createElement('div');
+    buttons.className = 'buttons';
+    options.buttons.forEach(btn => {
+      const el = document.createElement('button');
+      el.className = `quick-btn ${btn.kind || ''}`;
+      el.textContent = btn.label;
+      el.addEventListener('click', async () => {
+        buttons.querySelectorAll('button').forEach(b => b.disabled = true);
+        await btn.onClick();
+      });
+      buttons.appendChild(el);
+    });
+    bubble.appendChild(buttons);
+  }
+  row.appendChild(bubble);
+  chat.appendChild(row);
+  scrollToBottom();
+  return bubble;
+}
+function botMsg(html, options) { return addBubble('bot', html, options); }
+function userMsg(text) { return addBubble('user', esc(text)); }
+function typingBubble() {
+  const row = document.createElement('div');
+  row.className = 'row bot';
+  row.innerHTML = '<div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div>';
+  chat.appendChild(row);
+  scrollToBottom();
+  return row;
+}
+async function sendBot(html, options = {}) {
+  const typer = typingBubble();
+  await wait(options.wait || 650);
+  typer.remove();
+  return botMsg(html, options);
+}
+
+function setStage(activeId, completeAll = false) {
+  const stages = [...document.querySelectorAll('.stage')];
+  let found = false;
+  stages.forEach(stage => {
+    const id = stage.dataset.stage;
+    stage.classList.remove('active', 'done');
+    if (completeAll) { stage.classList.add('done'); return; }
+    if (id === activeId) { stage.classList.add('active'); found = true; }
+    else if (!found) stage.classList.add('done');
+  });
+}
+function updatePanel() {
+  document.getElementById('vEmitida').textContent = brl(state.totais.cobranca_emitida);
+  document.getElementById('vRecebida').textContent = brl(state.totais.cobranca_recebida);
+  document.getElementById('vRepasse').textContent = brl(state.totais.repasse_emitido);
+  document.getElementById('vMargem').textContent = brl(state.totais.margem_prevista);
+}
+function round2(v) { return Math.round((Number(v) + Number.EPSILON) * 100) / 100; }
+
+function itemById(id) { return SIM.itens.find(i => i.id === id); }
+function labelDecisao(status) {
+  return ({
+    aprovado_automatico: 'Aprovado automático',
+    aprovado_humano: 'Aprovado por humano',
+    aprovado_whatsapp: 'Aprovado no WhatsApp (simulado)',
+    aguardando_aprovacao: 'Aguardando aprovação',
+    rejeitado: 'Rejeitado',
+    rejeitado_whatsapp: 'Rejeitado no WhatsApp (simulado)',
+    retido: 'Retido',
+    sem_cobranca: 'Sem cobrança'
+  })[status] || status;
+}
+function labelLiquidacao(status) {
+  return ({
+    recebido: 'recebido', pago: 'pago', em_aberto: 'em aberto', atrasado: 'atrasado',
+    apropriado: 'apropriado', encaminhada: 'encaminhada', encaminhado: 'encaminhado'
+  })[status] || status;
+}
+
+function linhaOcorrencias(item) {
+  if (!item.ocorrencias.length) return 'Sem exceções.';
+  return item.ocorrencias.map(o => `• <b>${esc(o.codigo)}</b> — ${esc(o.descricao)}`).join('\n');
+}
+
+function bubbleResumoInicial() {
+  const t = state.totais;
+  return `<div class="title-line">🚚 Cobranças de Delivery VIP</div>` +
+    `Olá! Sou o <b>Midas</b>, orquestrador do fluxo.\n` +
+    `Período: <b>${esc(SIM.periodo.inicio)}</b> a <b>${esc(SIM.periodo.fim)}</b>\n` +
+    `Tabela de frete: <b>${esc(SIM.tabela_versao)}</b>\n` +
+    `Entregas recebidas: <b>${t.entregas_recebidas}</b>\n` +
+    `Modo: <b>simulação</b> (nenhuma cobrança real será emitida).`;
+}
+
+async function iniciarFluxo() {
+  setStage('ingestao');
+  userMsg('Iniciar o fechamento do período');
+  const t = state.totais;
+
+  await sendBot(
+    `<div class="title-line">1. Ingestão</div>` +
+    `Li <b>${t.entregas_recebidas}</b> entregas do período. ` +
+    `Modalidades: <b>${SIM.itens.filter(i => i.modalidade === 'propria').length}</b> próprias e ` +
+    `<b>${SIM.itens.filter(i => i.modalidade === 'terceiro').length}</b> de terceiros.`
+  );
+
+  setStage('calculo');
+  const auto = SIM.itens.filter(i => i.decisao === 'aprovado_automatico');
+  const humano = SIM.itens.filter(i => i.decisao === 'aprovado_humano');
+  await sendBot(
+    `<div class="title-line">2. Cálculo determinístico</div>` +
+    `Frete do cliente, custo próprio/repasse e margem calculados com a tabela <b>${esc(SIM.tabela_versao)}</b>.\n` +
+    `<span class="good">${t.entregas_cobradas} entregas já aprovadas</span> para cobrança ` +
+    `(${brl(t.cobranca_emitida)}):\n` +
+    `• ${auto.length} automáticas\n• ${humano.length} com aprovação humana já registrada`
+  );
+
+  setStage('excecoes');
+  const excecoes = SIM.itens.filter(i => i.ocorrencias.length > 0);
+  const rejeitadas = SIM.itens.filter(i => i.decisao === 'rejeitado');
+  const retidas = SIM.itens.filter(i => i.decisao === 'retido');
+  const semCobranca = SIM.itens.filter(i => i.decisao === 'sem_cobranca');
+  await sendBot(
+    `<div class="title-line">3. Exceções encontradas</div>` +
+    `• <span class="warn">${state.pendentes.length} aguardam sua aprovação</span>\n` +
+    `• ${rejeitadas.length} já rejeitada (${rejeitadas.map(i => esc(i.id)).join(', ') || '—'})\n` +
+    `• ${retidas.length} retida por entrega não concluída\n` +
+    `• ${semCobranca.length} cancelada (sem cobrança)\n` +
+    `Total de entregas com alguma exceção: <b>${excecoes.length}</b>.`
+  );
+
+  setStage('politica');
+  if (humano.length) {
+    const linhas = humano.map(i => {
+      const aprovador = i.aprovador ? ` por ${esc(i.aprovador)}` : '';
+      return `• <b>${esc(i.id)}</b> — ${brl(i.frete_cliente)} — aprovada${aprovador} (${i.ocorrencias.map(o => esc(o.codigo)).join(', ') || 'faixa de valor'})`;
+    }).join('\n');
+    await sendBot(
+      `<div class="title-line">✅ Aprovações humanas já registradas</div>` + linhas
+    );
+  }
+
+  setStage('encaminhamento');
+  const cobr = state.totais.entregas_cobradas;
+  await sendBot(
+    `<div class="title-line">4. Encaminhamentos já realizados</div>` +
+    `• <b>${cobr}</b> cobranças ao cliente emitidas — ${brl(t.cobranca_emitida)}\n` +
+    `• <b>${SIM.repasses.length}</b> repasses a transportadoras — ${brl(t.repasse_emitido)}\n` +
+    `• <b>${SIM.custos_proprios.length}</b> custos próprios apropriados — ${brl(t.custo_proprio)}\n` +
+    `<span class="muted">Cada item tem chave de idempotência por entrega.</span>`
+  );
+
+  if (state.pendentes.length) {
+    await sendBot(
+      `<div class="title-line">⚠️ Preciso da sua decisão</div>` +
+      `Vou apresentar <b>${state.pendentes.length}</b> itens que exigem aprovação humana. ` +
+      `Você aprova ou rejeita cada um por aqui (simulado).`
+    );
+    for (const pendente of state.pendentes) {
+      await pedirDecisao(pendente);
+    }
+  }
+
+  setStage('conciliacao');
+  await sendBot(
+    `<div class="title-line">5. Conciliação</div>` +
+    `Cobranças recebidas: <b>${brl(state.totais.cobranca_recebida)}</b> de ${brl(state.totais.cobranca_emitida)} emitidos.\n` +
+    `Repasses pagos: <b>${brl(state.totais.repasse_pago)}</b> de ${brl(state.totais.repasse_emitido)} emitidos.\n` +
+    `<span class="warn">Pendências financeiras: ${state.pendencias.length}</span>`
+  );
+
+  setStage('fechamento');
+  let fechou = false;
+  while (!fechou) {
+    const escolha = await perguntarFechamento();
+    if (escolha === 'pendencias') {
+      await enviarDetalhePendencias();
+    } else {
+      fechou = true;
+    }
+  }
+  await enviarFechamento();
+  setStage(null, true);
+}
+
+async function pedirDecisao(pendente) {
+  const item = itemById(pendente.entrega_id);
+  const custoTexto = item.modalidade === 'terceiro'
+    ? `Repasse ${esc(item.transportadora)}: ${brl(item.custo_total)}`
+    : `Custo próprio: ${brl(item.custo_total)}`;
+  const html =
+    `<div class="title-line">⚠️ Aprovação necessária — ${esc(item.id)}</div>` +
+    `Cliente: <b>${esc(item.cliente)}</b> (${esc(item.uf)} · ${esc(item.cidade)})\n` +
+    `Entrega: ${esc(item.modalidade)} · ${esc(item.distancia_km)} km · status <b>${esc(item.status_entrega)}</b>\n` +
+    `Frete cliente: <b>${brl(item.frete_cliente)}</b>\n` +
+    `${custoTexto} · Margem: ${brl(item.margem_prevista)}\n` +
+    `<div class="divider-line"></div>` +
+    `Exceções:\n${linhaOcorrencias(item)}\n` +
+    `<div class="divider-line"></div>` +
+    `Risco: <b>${item.risco}</b>\n` +
+    `Recomendação: ${esc((item.ocorrencias[0] && item.ocorrencias[0].recomendacao) || 'Revisar antes de cobrar.')}`;
+
+  const decisao = await new Promise(resolve => {
+    botMsg(html, {
+      buttons: [
+        {
+          label: '✅ Aprovar',
+          kind: '',
+          onClick: async () => {
+            userMsg(`Aprovar ${item.id}`);
+            state.respostas[item.id] = 'aprovado';
+            await confirmarDecisao(item, 'aprovado');
+            resolve('aprovado');
+          }
+        },
+        {
+          label: '❌ Rejeitar',
+          kind: 'danger',
+          onClick: async () => {
+            userMsg(`Rejeitar ${item.id}`);
+            state.respostas[item.id] = 'rejeitado';
+            await confirmarDecisao(item, 'rejeitado');
+            resolve('rejeitado');
+          }
+        }
+      ]
+    });
+  });
+  state.pendentes = state.pendentes.filter(p => p.entrega_id !== item.id);
+  return decisao;
+}
+
+async function confirmarDecisao(item, decisao) {
+  const t = state.totais;
+  if (decisao === 'aprovado') {
+    const frete = round2(item.frete_cliente);
+    const custo = round2(item.custo_total);
+    t.entregas_cobradas += 1;
+    t.entregas_aguardando_aprovacao = Math.max(0, t.entregas_aguardando_aprovacao - 1);
+    t.cobranca_emitida = round2(t.cobranca_emitida + frete);
+    t.cobranca_em_aberto = round2(t.cobranca_em_aberto + frete);
+    t.cobranca_aberta_total = round2(t.cobranca_aberta_total + frete);
+    t.margem_prevista = round2(t.margem_prevista + frete - custo);
+    item.decisao = 'aprovado_whatsapp';
+    item.cobranca_id = `COB-${item.id}`;
+    item.cobranca_status = 'em_aberto';
+    state.pendencias.push({
+      tipo: 'cobranca_cliente', entrega_id: item.id, destinatario: item.cliente,
+      valor: frete, status: 'em_aberto'
+    });
+    state.encaminhamentos.push({
+      id: `COB-${item.id}`, tipo: 'cobranca_cliente', entrega_id: item.id,
+      destinatario: item.cliente, valor: frete, status: 'em_aberto', chave: `cobranca:${item.id}`
+    });
+    let extra = '';
+    if (item.modalidade === 'terceiro') {
+      t.repasse_emitido = round2(t.repasse_emitido + custo);
+      t.repasse_em_aberto = round2(t.repasse_em_aberto + custo);
+      item.repasse_id = `REP-${item.id}`;
+      item.repasse_status = 'em_aberto';
+      state.pendencias.push({
+        tipo: 'repasse_terceiro', entrega_id: item.id, destinatario: item.transportadora,
+        valor: custo, status: 'em_aberto'
+      });
+      state.encaminhamentos.push({
+        id: `REP-${item.id}`, tipo: 'repasse_terceiro', entrega_id: item.id,
+        destinatario: item.transportadora, valor: custo, status: 'em_aberto',
+        chave: `repasse:${item.id}`
+      });
+      extra = `\nRepasse <b>REP-${esc(item.id)}</b> de ${brl(custo)} encaminhado para <b>${esc(item.transportadora)}</b>.`;
+    } else {
+      t.custo_proprio = round2(t.custo_proprio + custo);
+      t.margem_realizada = round2(t.margem_realizada - custo);
+      item.custo_proprio_valor = custo;
+      extra = `\nCusto próprio <b>CUS-${esc(item.id)}</b> de ${brl(custo)} apropriado.`;
+    }
+    updatePanel();
+    await sendBot(
+      `<div class="title-line">✅ Aprovado — ${esc(item.id)}</div>` +
+      `Cobrança <b>COB-${esc(item.id)}</b> de <b>${brl(frete)}</b> encaminhada para <b>${esc(item.cliente)}</b> (envio simulado).` +
+      extra
+    );
+  } else {
+    t.entregas_aguardando_aprovacao = Math.max(0, t.entregas_aguardando_aprovacao - 1);
+    t.entregas_rejeitadas += 1;
+    item.decisao = 'rejeitado_whatsapp';
+    state.fora = state.fora.filter(f => f.entrega_id !== item.id);
+    state.fora.push({
+      entrega_id: item.id, cliente: item.cliente, status: 'rejeitado',
+      motivo: 'Rejeitado no WhatsApp simulado.'
+    });
+    updatePanel();
+    await sendBot(
+      `<div class="title-line">❌ Rejeitado — ${esc(item.id)}</div>` +
+      `Nenhuma cobrança será encaminhada. O item fica <b>fora do fechamento</b> e registrado na trilha de auditoria.`
+    );
+  }
+  updatePanel();
+}
+
+function perguntarFechamento() {
+  return new Promise(resolve => {
+    botMsg(
+      `<div class="title-line">6. Fechamento</div>` +
+      `Conciliação concluída. Posso <b>fechar o ciclo</b> agora ou mostrar as pendências antes.`,
+      {
+        buttons: [
+          {
+            label: '✅ Fechar ciclo', kind: '',
+            onClick: async () => { userMsg('Fechar ciclo'); resolve('fechar'); }
+          },
+          {
+            label: '📋 Ver pendências', kind: 'neutral',
+            onClick: async () => { userMsg('Ver pendências'); resolve('pendencias'); }
+          }
+        ]
+      }
+    );
+  });
+}
+
+async function enviarDetalhePendencias() {
+  const p = state.pendencias;
+  let linhas = '';
+  if (!p.length) {
+    linhas = 'Nenhuma pendência financeira.';
+  } else {
+    linhas = p.map(pd => {
+      const tipo = pd.tipo === 'cobranca_cliente' ? 'Cobrança' : 'Repasse';
+      return `• <b>${esc(pd.entrega_id)}</b> · ${tipo} · ${esc(pd.destinatario)} · ${brl(pd.valor)} · <b>${esc(labelLiquidacao(pd.status))}</b>`;
+    }).join('\n');
+  }
+  const aprov = state.pendentes.length
+    ? `\n\nAinda aguardando aprovação: ${state.pendentes.map(x => esc(x.entrega_id)).join(', ')}`
+    : '\n\nTodas as aprovações foram respondidas.';
+  await sendBot(
+    `<div class="title-line">📋 Pendências financeiras (${p.length})</div>` + linhas + aprov
+  );
+}
+
+function statusAtualFechamento() {
+  return (state.pendencias.length || state.pendentes.length)
+    ? 'FECHADO_COM_PENDENCIAS'
+    : 'FECHADO';
+}
+
+async function enviarFechamento() {
+  const t = state.totais;
+  const status = statusAtualFechamento();
+  const aprovPend = state.pendentes.length;
+  const html =
+    `<div class="title-line">📊 Fechamento do período — ${esc(status)}</div>` +
+    `Período: <b>${esc(SIM.periodo.inicio)}</b> a <b>${esc(SIM.periodo.fim)}</b>\n` +
+    `<div class="divider-line"></div>` +
+    `<div class="kv"><span>Entregas recebidas</span><span>${t.entregas_recebidas}</span></div>` +
+    `<div class="kv"><span>Cobradas</span><span>${t.entregas_cobradas}</span></div>` +
+    `<div class="kv"><span>Aguardando aprovação</span><span>${t.entregas_aguardando_aprovacao}</span></div>` +
+    `<div class="kv"><span>Rejeitadas</span><span>${t.entregas_rejeitadas}</span></div>` +
+    `<div class="kv"><span>Retidas</span><span>${t.entregas_retidas}</span></div>` +
+    `<div class="kv"><span>Sem cobrança</span><span>${t.entregas_sem_cobranca}</span></div>` +
+    `<div class="divider-line"></div>` +
+    `<div class="kv"><span>Cobrança emitida</span><span>${brl(t.cobranca_emitida)}</span></div>` +
+    `<div class="kv"><span>Cobrança recebida</span><span>${brl(t.cobranca_recebida)}</span></div>` +
+    `<div class="kv"><span>Cobrança em aberto/atrasada</span><span>${brl(t.cobranca_aberta_total)}</span></div>` +
+    `<div class="kv"><span>Repasse emitido</span><span>${brl(t.repasse_emitido)}</span></div>` +
+    `<div class="kv"><span>Repasse pago</span><span>${brl(t.repasse_pago)}</span></div>` +
+    `<div class="kv"><span>Repasse em aberto</span><span>${brl(t.repasse_em_aberto)}</span></div>` +
+    `<div class="kv"><span>Custo próprio</span><span>${brl(t.custo_proprio)}</span></div>` +
+    `<div class="divider-line"></div>` +
+    `<div class="kv"><span>Margem prevista</span><span>${brl(t.margem_prevista)}</span></div>` +
+    `<div class="kv"><span>Margem realizada</span><span>${brl(t.margem_realizada)}</span></div>` +
+    `<div class="divider-line"></div>` +
+    `<span class="warn">Pendências financeiras: ${state.pendencias.length}</span>\n` +
+    `<span class="warn">Aprovações pendentes: ${aprovPend}</span>`;
+  await sendBot(html, { wait: 750 });
+
+  const pendenciasResumo = state.pendencias.slice(0, 5).map(pd => {
+    const tipo = pd.tipo === 'cobranca_cliente' ? 'Cobrança' : 'Repasse';
+    return `• ${esc(pd.entrega_id)} · ${tipo} · ${brl(pd.valor)} · ${esc(labelLiquidacao(pd.status))}`;
+  }).join('\n');
+  if (pendenciasResumo) {
+    const resto = state.pendencias.length > 5 ? `\n… e mais ${state.pendencias.length - 5}.` : '';
+    await sendBot(`<div class="title-line">⏳ Principais pendências</div>` + pendenciasResumo + resto);
+  }
+
+  await sendBot(
+    `Ciclo processado em modo <b>simulação</b>. Nenhuma cobrança real foi emitida.\n` +
+    `📄 Relatório completo: <code>apps/cobranca-delivery/saida/relatorio.md</code>\n` +
+    `🧾 Trilha de auditoria: <b>${SIM.total_eventos}</b> eventos em <code>eventos.jsonl</code>.`,
+    {
+      buttons: [
+        {
+          label: '🔄 Reiniciar simulação', kind: 'neutral',
+          onClick: async () => { window.location.reload(); }
+        }
+      ]
+    }
+  );
+}
+
+let fluxoIniciado = false;
+
+function mostrarErro(mensagem) {
+  const banner = document.getElementById('errorBanner');
+  if (banner) {
+    banner.hidden = false;
+    banner.textContent = 'Erro na simulação: ' + mensagem;
+  }
+  console.error(mensagem);
+}
+
+window.addEventListener('error', event => {
+  mostrarErro(event.message || 'erro de script');
+});
+window.addEventListener('unhandledrejection', event => {
+  const r = event.reason;
+  mostrarErro(r && r.message ? r.message : String(r));
+});
+
+async function iniciarUmaVez() {
+  if (fluxoIniciado) return;
+  fluxoIniciado = true;
+  try {
+    await iniciarFluxo();
+  } catch (err) {
+    mostrarErro(err && err.message ? err.message : String(err));
+  }
+}
+
+function boot() {
+  try {
+    updatePanel();
+    document.getElementById('eventCount').textContent = ` Trilha: ${SIM.total_eventos} eventos.`;
+    const t = state.totais;
+    const inicial = SIM.itens.length;
+    botMsg(
+      bubbleResumoInicial() +
+      `\n\nResumo do arquivo: <b>${inicial}</b> entregas, <b>${t.entregas_cobradas}</b> já aprovadas para cobrança e ` +
+      `<b>${state.pendentes.length}</b> aguardando decisão.`,
+      {
+        buttons: [
+          { label: '▶ Iniciar fluxo', kind: '', onClick: async () => { await iniciarUmaVez(); } }
+        ]
+      }
+    );
+    updatePanel();
+    setTimeout(() => {
+      const botao = document.querySelector('.quick-btn');
+      if (botao && !botao.disabled) botao.click();
+    }, 1200);
+  } catch (err) {
+    mostrarErro(err && err.message ? err.message : String(err));
+  }
+}
+
+document.getElementById('speedBtn').addEventListener('click', () => {
+  state.speed = state.speed === 1 ? 4 : 1;
+  document.getElementById('speedBtn').textContent = state.speed === 1 ? '⚡ 1x' : '⚡ 4x';
+});
+
+boot();
+</script>
+</body>
+</html>
