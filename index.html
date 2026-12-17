@@ -921,6 +921,23 @@ async function handleSend() {
   }
 }
 
+function statusLabel(status) {
+  const map = {
+    finalizado: 'Finalizado',
+    finalizado_com_pendencia: 'Finalizado c/ pendência',
+    em_transito: 'Em trânsito',
+    liberado_programacao: 'Liberado p/ programação',
+    aguardando_pagamento: 'Aguardando pagamento',
+    aguardando_aceite: 'Aguardando aceite',
+    aguardando_logistica: 'Aguardando logística',
+    aguardando_lote: 'Aguardando lote',
+    nao_venda: 'NÃO VENDA (Placcar)',
+    cancelado_sem_onus: 'Cancelado sem ônus',
+    cancelado_com_taxa: 'Cancelado com taxa',
+    cancelado_reembolso_integral: 'Cancelado c/ reembolso integral'
+  };
+  return map[status] || status || '—';
+}
 function statusBadge(status) {
   const map = {
     finalizado: ['ok', 'Finalizado'],
@@ -1078,7 +1095,7 @@ function renderOperator() {
       : '<li>Nenhuma.</li>') + '</ul></div>');
   const fora = SIM.itens_fora_do_fechamento || [];
   cards.push('<div class="op-list-card"><h3>Fora do fechamento (' + fora.length + ')</h3><ul>' +
-    (fora.length ? fora.map(p => '<li><b>' + esc(p.solicitacao_id) + '</b> · ' + esc(p.status) +
+    (fora.length ? fora.map(p => '<li><b>' + esc(p.solicitacao_id) + '</b> · ' + esc(statusLabel(p.status)) +
       '<br>' + esc(p.motivo || '') + '</li>').join('') : '<li>Nenhum.</li>') + '</ul></div>');
   const nfs = SIM.itens.filter(i => i.nota_fiscal);
   cards.push('<div class="op-list-card"><h3>Notas fiscais / Placcar (' + nfs.length + ')</h3><ul>' +
