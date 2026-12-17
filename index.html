@@ -3,369 +3,451 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WhatsApp simulado — Cobranças de Delivery VIP</title>
+<title>Delivery VIP — simulação do processo real</title>
 <style>
   * { box-sizing: border-box; }
   html, body {
     margin: 0;
     min-height: 100%;
     font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: radial-gradient(circle at 20% 10%, #1f3b34 0%, #0b141a 55%, #071014 100%);
+    background: radial-gradient(circle at 18% 8%, #173d34 0%, #0b141a 55%, #071014 100%);
     color: #e9edef;
   }
-  .app {
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 28px;
-    padding: 22px 16px;
+  button { font-family: inherit; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 18px; background: rgba(7, 20, 24, 0.85);
+    border-bottom: 1px solid rgba(255,255,255,0.08); position: sticky; top: 0; z-index: 50;
+    backdrop-filter: blur(8px);
+  }
+  .brand { font-weight: 700; font-size: 14.5px; white-space: nowrap; }
+  .brand small { font-weight: 500; color: #8696a0; margin-left: 8px; font-size: 12px; }
+  .tabs { display: flex; gap: 6px; background: rgba(255,255,255,0.06); padding: 4px; border-radius: 999px; }
+  .tab {
+    border: 0; background: transparent; color: #aebac1; padding: 8px 14px;
+    border-radius: 999px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+  }
+  .tab.active { background: #25d366; color: #062016; }
+  .chip {
+    font-size: 11.5px; color: #b7c7cc; background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.08); padding: 5px 10px; border-radius: 999px; white-space: nowrap;
+  }
+  .view { display: none; padding: 18px; max-width: 1280px; margin: 0 auto; }
+  .view.active { display: block; }
+
+  /* ---------- Visão cliente ---------- */
+  .client-layout { display: flex; gap: 22px; align-items: flex-start; justify-content: center; }
+  .scenario-panel {
+    width: 310px; background: rgba(17, 27, 33, 0.9);
+    border: 1px solid rgba(255,255,255,0.09); border-radius: 18px; padding: 16px;
+    box-shadow: 0 18px 45px rgba(0,0,0,0.3);
+  }
+  .scenario-panel h2 { font-size: 14px; margin: 0 0 4px; }
+  .hint { font-size: 12px; color: #9fb0b7; line-height: 1.45; margin: 0 0 12px; }
+  .scenario-list { display: grid; gap: 6px; max-height: 460px; overflow-y: auto; padding-right: 4px; }
+  .scenario-btn {
+    text-align: left; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.04);
+    color: #e9edef; border-radius: 10px; padding: 8px 9px; cursor: pointer; line-height: 1.3;
+  }
+  .scenario-btn:hover { background: rgba(37,211,102,0.12); border-color: rgba(37,211,102,0.35); }
+  .scenario-btn.active { border-color: #25d366; background: rgba(37,211,102,0.16); }
+  .scenario-btn .s-top { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; font-weight: 600; }
+  .scenario-btn .s-sub { font-size: 11px; color: #9fb0b7; margin-top: 2px; }
+  .s-badge { font-size: 10px; padding: 2px 6px; border-radius: 999px; background: rgba(255,255,255,0.1); white-space: nowrap; }
+  .s-badge.ok { background: rgba(37,211,102,0.18); color: #8ff0b5; }
+  .s-badge.warn { background: rgba(245,166,35,0.18); color: #ffd28a; }
+  .s-badge.bad { background: rgba(240,90,80,0.18); color: #ffb3ad; }
+  .s-badge.info { background: rgba(83,189,235,0.18); color: #abe2ff; }
+  .legend-note {
+    margin-top: 12px; font-size: 11.5px; color: #9fb0b7; line-height: 1.5;
+    border-top: 1px solid rgba(255,255,255,0.08); padding-top: 11px;
+  }
+  .legend-note strong { color: #dcfce7; display: block; margin-bottom: 3px; }
+  .phone-wrap { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .sim-ribbon {
+    font-size: 11.5px; color: #ffd28a; background: rgba(245,166,35,0.12);
+    border: 1px solid rgba(245,166,35,0.25); padding: 5px 12px; border-radius: 999px;
   }
   .phone {
-    width: 420px;
-    height: 780px;
-    max-height: calc(100vh - 44px);
-    background: #0b141a;
-    border-radius: 34px;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255,255,255,0.07);
-    position: relative;
+    width: 430px; height: 790px; max-height: calc(100vh - 130px);
+    background: #0b141a; border-radius: 32px; overflow: hidden;
+    display: flex; flex-direction: column; position: relative;
+    box-shadow: 0 26px 70px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.08);
   }
   .fake-status {
-    height: 26px;
-    background: #075e54;
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 18px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.2px;
-    flex-shrink: 0;
+    height: 24px; background: #075e54; color: #fff; display: flex;
+    align-items: center; justify-content: space-between; padding: 0 18px;
+    font-size: 10.5px; font-weight: 600; flex-shrink: 0;
   }
   .chat-header {
-    background: #075e54;
-    color: #ffffff;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 12px 11px;
-    flex-shrink: 0;
+    background: #075e54; color: #fff; display: flex; align-items: center;
+    gap: 10px; padding: 9px 12px 10px; flex-shrink: 0;
   }
   .avatar {
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
+    width: 36px; height: 36px; border-radius: 50%;
     background: linear-gradient(145deg, #25d366, #128c7e);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: 700;
-    font-size: 16px;
-    color: #ffffff;
-    flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 15px; flex-shrink: 0;
   }
   .contact-info { flex: 1; min-width: 0; }
-  .contact-name { font-size: 15px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .contact-status { font-size: 11.5px; color: #d4f5e9; opacity: 0.95; }
+  .contact-name { font-size: 14.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .contact-status { font-size: 11px; color: #d4f5e9; opacity: 0.95; }
   .header-btn {
-    background: rgba(255,255,255,0.14);
-    border: 0;
-    color: #ffffff;
-    border-radius: 16px;
-    padding: 6px 10px;
-    font-size: 12px;
-    cursor: pointer;
+    background: rgba(255,255,255,0.14); border: 0; color: #fff;
+    border-radius: 16px; padding: 6px 10px; font-size: 12px; cursor: pointer;
   }
   .header-btn:hover { background: rgba(255,255,255,0.24); }
   .chat {
-    flex: 1;
-    overflow-y: auto;
-    padding: 14px 10px 18px;
+    flex: 1; overflow-y: auto; padding: 12px 10px 14px;
     background-color: #efeae1;
-    background-image:
-      radial-gradient(rgba(11, 20, 26, 0.06) 1px, transparent 1px),
-      radial-gradient(rgba(11, 20, 26, 0.04) 1px, transparent 1px);
-    background-size: 26px 26px, 13px 13px;
-    background-position: 0 0, 6px 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 7px;
+    background-image: radial-gradient(rgba(11,20,26,0.06) 1px, transparent 1px),
+                      radial-gradient(rgba(11,20,26,0.04) 1px, transparent 1px);
+    background-size: 26px 26px, 13px 13px; background-position: 0 0, 6px 8px;
+    display: flex; flex-direction: column; gap: 7px;
   }
   .row { display: flex; width: 100%; }
-  .row.bot { justify-content: flex-start; }
+  .row.bot, .row.system { justify-content: flex-start; }
   .row.user { justify-content: flex-end; }
   .bubble {
-    max-width: 86%;
-    padding: 7px 9px 6px;
-    border-radius: 9px;
-    font-size: 13.8px;
-    line-height: 1.42;
-    color: #111b21;
-    box-shadow: 0 1px 1px rgba(11, 20, 26, 0.15);
-    word-wrap: break-word;
-    white-space: pre-wrap;
+    max-width: 86%; padding: 7px 9px 6px; border-radius: 9px;
+    font-size: 13.4px; line-height: 1.42; color: #111b21;
+    box-shadow: 0 1px 1px rgba(11,20,26,0.15); word-wrap: break-word; white-space: pre-wrap;
   }
   .row.bot .bubble { background: #ffffff; border-top-left-radius: 2px; }
   .row.user .bubble { background: #d9fdd3; border-top-right-radius: 2px; }
-  .meta {
-    display: block;
-    text-align: right;
-    font-size: 10.5px;
-    color: #667781;
-    margin-top: 2px;
-    white-space: nowrap;
+  .row.system .bubble {
+    background: #f3f0e8; border: 1px dashed #b9b2a3; border-top-left-radius: 2px; color: #33403f;
   }
+  .system-label {
+    display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.3px;
+    color: #6b7280; margin-bottom: 4px; text-transform: uppercase;
+  }
+  .meta { display: block; text-align: right; font-size: 10px; color: #667781; margin-top: 2px; white-space: nowrap; }
   .title-line { font-weight: 700; margin-bottom: 3px; }
-  .muted { color: #667781; }
-  .good { color: #128c7e; font-weight: 600; }
-  .warn { color: #b26a00; font-weight: 600; }
-  .bad { color: #b42318; font-weight: 600; }
-  .divider-line { border-top: 1px solid #e5e1d8; margin: 5px 0; }
-  .kv { display: flex; justify-content: space-between; gap: 12px; }
-  .kv span:last-child { font-weight: 600; text-align: right; }
-  .buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-top: 8px;
-    white-space: normal;
-  }
-  .quick-btn {
-    border: 1px solid #25d366;
-    background: #f4fff9;
-    color: #0b6b53;
-    border-radius: 18px;
-    padding: 6px 11px;
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.15s, transform 0.05s;
-  }
-  .quick-btn:hover { background: #dcfce7; }
-  .quick-btn:active { transform: scale(0.98); }
-  .quick-btn.danger { border-color: #f0a7a0; background: #fff5f4; color: #9f1c14; }
-  .quick-btn.danger:hover { background: #fee4e2; }
-  .quick-btn.neutral { border-color: #b8c4c9; background: #f7f9fa; color: #334155; }
-  .quick-btn:disabled { opacity: 0.45; cursor: default; }
+  .doc-card { border: 1px solid #d7d1c5; border-radius: 8px; padding: 8px 9px; background: #fbf9f4; margin-top: 2px; }
+  .doc-title { font-weight: 700; font-size: 12.5px; margin-bottom: 5px; color: #0b3d33; }
+  .doc-row { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; padding: 2px 0; }
+  .doc-row span:last-child { font-weight: 600; text-align: right; }
+  .doc-foot { border-top: 1px solid #e5e0d5; margin-top: 6px; padding-top: 5px; font-size: 11.5px; color: #44504f; }
+  .pay-card { border: 1px solid #cfe8d7; border-radius: 8px; padding: 8px 9px; background: #f3fff8; margin-top: 2px; }
+  .pay-code { font-family: Consolas, monospace; font-size: 10.5px; background: #e6f7ed; padding: 5px 6px; border-radius: 5px; margin-top: 5px; word-break: break-all; color: #14532d; }
+  .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+  .status-dot.green { background: #16a34a; }
+  .status-dot.yellow { background: #eab308; }
   .typing { display: inline-flex; gap: 4px; align-items: center; padding: 3px 1px; }
-  .typing i {
-    width: 6px; height: 6px; border-radius: 50%; background: #8696a0;
-    animation: blink 1.2s infinite ease-in-out;
-  }
+  .typing i { width: 6px; height: 6px; border-radius: 50%; background: #8696a0; animation: blink 1.2s infinite ease-in-out; }
   .typing i:nth-child(2) { animation-delay: 0.18s; }
   .typing i:nth-child(3) { animation-delay: 0.36s; }
   @keyframes blink { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-2px); } }
-  .composer {
-    background: #f0f2f5;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
-    flex-shrink: 0;
+  .quick-replies { display: flex; flex-wrap: wrap; gap: 6px; padding: 7px 9px; background: #f0f2f5; flex-shrink: 0; min-height: 0; }
+  .quick-replies:empty { display: none; }
+  .quick-btn {
+    border: 1px solid #25d366; background: #f4fff9; color: #0b6b53;
+    border-radius: 18px; padding: 7px 11px; font-size: 12.5px; font-weight: 600;
+    cursor: pointer; transition: background 0.15s, transform 0.05s;
   }
+  .quick-btn:hover { background: #dcfce7; }
+  .quick-btn:active { transform: scale(0.98); }
+  .quick-btn.neutral { border-color: #b8c4c9; background: #f7f9fa; color: #334155; }
+  .quick-btn.warn { border-color: #f2c46d; background: #fff8e8; color: #8a5a00; }
+  .quick-btn.danger { border-color: #f0a7a0; background: #fff5f4; color: #9f1c14; }
+  .quick-btn:disabled { opacity: 0.45; cursor: default; }
+  .composer { background: #f0f2f5; display: flex; align-items: center; gap: 8px; padding: 8px 10px; flex-shrink: 0; }
   .composer input {
-    flex: 1;
-    border: 0;
-    border-radius: 20px;
-    padding: 10px 13px;
-    font-size: 13px;
-    background: #ffffff;
-    color: #8696a0;
-    outline: none;
+    flex: 1; border: 0; border-radius: 20px; padding: 10px 13px;
+    font-size: 13px; background: #fff; color: #111b21; outline: none;
   }
+  .composer input::placeholder { color: #8696a0; }
   .composer button {
     width: 38px; height: 38px; border-radius: 50%; border: 0;
-    background: #25d366; color: #ffffff; font-size: 16px; cursor: default;
+    background: #25d366; color: #fff; font-size: 15px; cursor: pointer;
   }
-  .panel {
-    width: 340px;
-    background: rgba(17, 27, 33, 0.88);
-    border: 1px solid rgba(255,255,255,0.09);
-    border-radius: 20px;
-    padding: 18px 18px 16px;
-    box-shadow: 0 18px 45px rgba(0,0,0,0.35);
+
+  /* ---------- Visão operador ---------- */
+  .op-head { margin-bottom: 14px; }
+  .op-head h1 { font-size: 19px; margin: 0 0 4px; }
+  .op-head p { margin: 0; color: #9fb0b7; font-size: 12.5px; line-height: 1.45; }
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi {
+    background: rgba(17,27,33,0.9); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 13px; padding: 11px 12px;
   }
-  .panel h1 { font-size: 17px; margin: 0 0 4px; }
-  .panel p.sub { margin: 0 0 14px; font-size: 12.5px; color: #aebac1; line-height: 1.45; }
-  .panel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: #8696a0; margin: 16px 0 8px; }
-  .stages { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
-  .stage {
-    display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #8696a0;
-    padding: 5px 8px; border-radius: 8px; transition: background 0.2s, color 0.2s;
+  .kpi .label { font-size: 10.5px; color: #8696a0; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 4px; }
+  .kpi .value { font-size: 17px; font-weight: 700; color: #e9edef; }
+  .kpi .sub { font-size: 10.5px; color: #8696a0; margin-top: 2px; }
+  .kpi.good .value { color: #6ee7a0; }
+  .kpi.warn .value { color: #ffd28a; }
+  .funnel {
+    background: rgba(17,27,33,0.7); border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px; padding: 11px 12px; margin-bottom: 14px;
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
   }
-  .stage .dot {
-    width: 8px; height: 8px; border-radius: 50%; background: #3b4a54; flex-shrink: 0;
+  .funnel-step {
+    display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: #aebac1;
+    background: rgba(255,255,255,0.04); padding: 6px 9px; border-radius: 9px;
   }
-  .stage.active { background: rgba(37, 211, 102, 0.14); color: #dcfce7; }
-  .stage.active .dot { background: #25d366; box-shadow: 0 0 0 4px rgba(37,211,102,0.16); }
-  .stage.done { color: #aebac1; }
-  .stage.done .dot { background: #53bdeb; }
-  .mini-totals { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
-  .mini-card {
-    background: rgba(255,255,255,0.05); border-radius: 10px; padding: 8px 9px;
-    border: 1px solid rgba(255,255,255,0.05);
+  .funnel-step b { color: #fff; font-size: 13px; }
+  .funnel-arrow { color: #4b5d66; font-size: 12px; }
+  .op-table-card {
+    background: rgba(17,27,33,0.9); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px; padding: 12px; margin-bottom: 14px;
   }
-  .mini-card .label { font-size: 10.5px; color: #8696a0; margin-bottom: 2px; }
-  .mini-card .value { font-size: 13px; font-weight: 600; color: #e9edef; }
-  .panel-note {
-    margin-top: 14px; font-size: 11.5px; color: #8696a0; line-height: 1.45;
-    border-top: 1px solid rgba(255,255,255,0.08); padding-top: 12px;
+  .op-table-card h3 { margin: 0 0 8px; font-size: 13px; color: #dcfce7; }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { text-align: left; color: #8696a0; font-weight: 600; padding: 6px 7px; border-bottom: 1px solid rgba(255,255,255,0.09); white-space: nowrap; }
+  td { padding: 7px; border-bottom: 1px solid rgba(255,255,255,0.055); vertical-align: top; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: rgba(37,211,102,0.07); }
+  .badge {
+    display: inline-block; font-size: 10.5px; font-weight: 700; padding: 3px 7px;
+    border-radius: 999px; white-space: nowrap;
   }
-  .panel-note code { color: #c7d6dc; }
+  .badge.ok { background: rgba(37,211,102,0.16); color: #8ff0b5; }
+  .badge.warn { background: rgba(245,166,35,0.16); color: #ffd28a; }
+  .badge.bad { background: rgba(240,90,80,0.16); color: #ffb3ad; }
+  .badge.info { background: rgba(83,189,235,0.16); color: #abe2ff; }
+  .badge.muted { background: rgba(255,255,255,0.08); color: #aebac1; }
+  .op-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 14px; }
+  .op-list-card {
+    background: rgba(17,27,33,0.9); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px; padding: 12px;
+  }
+  .op-list-card h3 { margin: 0 0 7px; font-size: 12px; color: #dcfce7; }
+  .op-list-card ul { margin: 0; padding-left: 16px; font-size: 11.5px; color: #b7c7cc; line-height: 1.5; }
+  .op-list-card li { margin-bottom: 5px; }
+  .op-list-card li b { color: #e9edef; }
+  .op-note {
+    font-size: 11.5px; color: #8696a0; line-height: 1.5; border-top: 1px solid rgba(255,255,255,0.08);
+    padding-top: 11px; margin-top: 6px;
+  }
+  .op-note code { color: #c7d6dc; }
+
+  /* ---------- Drawer de detalhes ---------- */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(3, 10, 12, 0.72); z-index: 90;
+    display: flex; justify-content: flex-end; padding: 0;
+  }
+  .overlay[hidden] { display: none; }
+  .drawer {
+    width: min(560px, 100%); height: 100%; overflow-y: auto;
+    background: #101b21; border-left: 1px solid rgba(255,255,255,0.1);
+    padding: 18px 18px 26px; box-shadow: -18px 0 50px rgba(0,0,0,0.45);
+  }
+  .drawer-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+  .drawer-head h2 { margin: 0; font-size: 17px; }
+  .drawer-head p { margin: 3px 0 0; font-size: 12px; color: #9fb0b7; }
+  .drawer-close { background: rgba(255,255,255,0.08); border: 0; color: #fff; border-radius: 10px; padding: 7px 11px; cursor: pointer; font-size: 13px; }
+  .drawer h3 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.6px; color: #8696a0; margin: 16px 0 6px; }
+  .detail-box {
+    background: rgba(255,255,255,0.035); border: 1px solid rgba(255,255,255,0.065);
+    border-radius: 10px; padding: 9px 10px; font-size: 12px; line-height: 1.5;
+  }
+  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+  .kv span:first-child { color: #9fb0b7; }
+  .kv span:last-child { font-weight: 600; text-align: right; }
+  .occ-item { font-size: 11.5px; color: #b7c7cc; margin-bottom: 5px; }
+  .occ-item b { color: #e9edef; }
+  .drawer-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .drawer-actions button {
+    border: 1px solid #25d366; background: rgba(37,211,102,0.14); color: #b9f7d1;
+    border-radius: 10px; padding: 8px 11px; cursor: pointer; font-size: 12px; font-weight: 600;
+  }
+  .drawer-actions button.neutral { border-color: #6b7c85; background: rgba(255,255,255,0.05); color: #dbe4e8; }
   .error-banner {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
-    background: #b42318; color: #ffffff; padding: 9px 14px;
-    font-size: 12.5px; font-weight: 600; box-shadow: 0 3px 12px rgba(0,0,0,0.3);
+    position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+    background: #b42318; color: #fff; padding: 9px 14px; font-size: 12.5px; font-weight: 600;
   }
-  .noscript {
-    position: fixed; top: 0; left: 0; right: 0; z-index: 101;
-    background: #b42318; color: #ffffff; padding: 12px 16px;
-    font-size: 13px; line-height: 1.45;
-  }
-  @media (max-width: 880px) {
-    .app { flex-direction: column; align-items: center; gap: 18px; padding: 12px; }
-    .phone { width: 100%; max-width: 460px; height: 760px; max-height: 86vh; border-radius: 26px; }
-    .panel { width: 100%; max-width: 460px; }
+  .noscript { position: fixed; top: 0; left: 0; right: 0; z-index: 201; background: #b42318; color: #fff; padding: 12px 16px; font-size: 13px; line-height: 1.45; }
+
+  @media (max-width: 980px) {
+    .topbar { flex-wrap: wrap; }
+    .chip { display: none; }
+    .client-layout { flex-direction: column-reverse; align-items: center; }
+    .scenario-panel { width: 100%; max-width: 460px; }
+    .scenario-list { max-height: 220px; }
+    .phone { width: 100%; max-width: 460px; height: 720px; max-height: 78vh; border-radius: 24px; }
   }
 </style>
 </head>
 <body>
 <noscript>
   <div class="noscript">
-    Esta simulação precisa de JavaScript habilitado. Se você abriu a página dentro de um
-    visualizador que bloqueia scripts, rode no terminal:
-    <code>cd apps/cobranca-delivery &amp;&amp; python -m cobranca_delivery --servir</code>
+    Esta simulação precisa de JavaScript habilitado. Se abrir num visualizador que bloqueia scripts,
+    rode no terminal <code>cd apps/cobranca-delivery &amp;&amp; python -m cobranca_delivery --servir</code>
     e abra o endereço exibido no navegador.
   </div>
 </noscript>
 <div id="errorBanner" class="error-banner" hidden></div>
-<div class="app">
-  <div class="phone">
-    <div class="fake-status">
-      <span id="clock">09:00</span>
-      <span>VIP · simulação</span>
-      <span>4G ▮▮▮ 100%</span>
-    </div>
-    <div class="chat-header">
-      <div class="avatar">M</div>
-      <div class="contact-info">
-        <div class="contact-name">Midas · Cobranças Delivery</div>
-        <div class="contact-status" id="contactStatus">online · bot simulado</div>
+
+<header class="topbar">
+  <div class="brand">Delivery VIP <small>simulação do processo real</small></div>
+  <nav class="tabs" aria-label="Visões da simulação">
+    <button class="tab active" data-view="cliente">📱 Visão cliente</button>
+    <button class="tab" data-view="operador">⚙️ Visão operador</button>
+  </nav>
+  <div class="chip">Dados fictícios · nenhuma cobrança real</div>
+</header>
+
+<main id="view-cliente" class="view active">
+  <div class="client-layout">
+    <aside class="scenario-panel">
+      <h2>Conversas para demonstrar</h2>
+      <p class="hint">O contato começa pela mensagem gatilho e depois o atendimento capta os dados do frete. Escolha um caso, clique nas respostas ou digite como um cliente.</p>
+      <div id="scenarioList" class="scenario-list"></div>
+      <div class="legend-note">
+        <strong>Princípio de humanidade (teste de Turing adaptado)</strong>
+        Só a mensagem gatilho tem cara de sistema. Depois dela, o cliente deve duvidar se fala com
+        uma pessoa ou uma máquina. Se perguntar diretamente se é robô/bot/IA, a resposta é honesta.
+        Nunca afirmamos ser pessoa e não inventamos álibis.
       </div>
-      <button class="header-btn" id="speedBtn" title="Acelerar animação">⚡ 1x</button>
-    </div>
-    <div class="chat" id="chat" aria-live="polite"></div>
-    <div class="composer">
-      <input disabled placeholder="Simulação — responda pelos botões acima">
-      <button disabled title="Envio desabilitado na simulação">➤</button>
-    </div>
+      <div class="legend-note">
+        <strong>Sobre o painel do operador</strong>
+        A conversa é uma demonstração interativa. O painel do operador mostra a execução do arquivo
+        de dados (15 solicitações fictícias), com RD, contrato, Carteira VIP, programação, entrega e fechamento.
+      </div>
+    </aside>
+    <section class="phone-wrap">
+      <div class="sim-ribbon">Simulação · a conversa abaixo não é um WhatsApp real</div>
+      <div class="phone">
+        <div class="fake-status">
+          <span id="clock">09:00</span>
+          <span>VIP · simulação</span>
+          <span>4G ▮▮▮ 100%</span>
+        </div>
+        <div class="chat-header">
+          <div class="avatar">V</div>
+          <div class="contact-info">
+            <div class="contact-name">Delivery VIP</div>
+            <div class="contact-status" id="contactStatus">online</div>
+          </div>
+          <button class="header-btn" id="speedBtn" title="Acelerar digitação">⚡ 1x</button>
+        </div>
+        <div class="chat" id="chat" aria-live="polite"></div>
+        <div class="quick-replies" id="quickReplies"></div>
+        <div class="composer">
+          <input id="composerInput" placeholder="Escreva como um cliente..." autocomplete="off">
+          <button id="sendBtn" title="Enviar">➤</button>
+        </div>
+      </div>
+    </section>
   </div>
+</main>
 
-  <aside class="panel">
-    <h1>Por trás da conversa</h1>
-    <p class="sub">A mesma execução de <code>cobranca_delivery</code>, apresentada como conversa de WhatsApp.</p>
-
-    <h2>Etapas do fluxo</h2>
-    <ul class="stages" id="stages">
-      <li class="stage" data-stage="ingestao"><span class="dot"></span>Ingestão das entregas</li>
-      <li class="stage" data-stage="calculo"><span class="dot"></span>Cálculo determinístico</li>
-      <li class="stage" data-stage="excecoes"><span class="dot"></span>Exceções e risco</li>
-      <li class="stage" data-stage="politica"><span class="dot"></span>Policy Engine · aprovações</li>
-      <li class="stage" data-stage="encaminhamento"><span class="dot"></span>Encaminhamentos</li>
-      <li class="stage" data-stage="conciliacao"><span class="dot"></span>Conciliação</li>
-      <li class="stage" data-stage="fechamento"><span class="dot"></span>Fechamento do ciclo</li>
-    </ul>
-
-    <h2>Números ao vivo</h2>
-    <div class="mini-totals">
-      <div class="mini-card"><div class="label">Cobrança emitida</div><div class="value" id="vEmitida">—</div></div>
-      <div class="mini-card"><div class="label">Cobrança recebida</div><div class="value" id="vRecebida">—</div></div>
-      <div class="mini-card"><div class="label">Repasse emitido</div><div class="value" id="vRepasse">—</div></div>
-      <div class="mini-card"><div class="label">Margem prevista</div><div class="value" id="vMargem">—</div></div>
+<main id="view-operador" class="view">
+  <div class="op-head">
+    <h1>Visão do operador · Delivery VIP</h1>
+    <p>
+      Execução simulada do processo real: lote liberado → cotação pela tabela de frota própria →
+      apresentação/negociação/aceite no RD → contrato com valor e prazo → pagamento na Carteira VIP →
+      programação/entrega → fechamento com o Gestor.
+    </p>
+  </div>
+  <div class="kpi-grid" id="kpiGrid"></div>
+  <div class="funnel" id="funnel"></div>
+  <section class="op-table-card">
+    <h3>Solicitações de Delivery (clique em uma linha para ver os detalhes)</h3>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Cliente</th>
+            <th>Rota</th>
+            <th>Serviço</th>
+            <th>Frete / prazo</th>
+            <th>Proposta / aceite</th>
+            <th>Carteira VIP</th>
+            <th>Programação / entrega</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="itemsBody"></tbody>
+      </table>
     </div>
+  </section>
+  <section class="op-lists" id="opLists"></section>
+  <div class="op-note" id="opNote"></div>
+</main>
 
-    <div class="panel-note">
-      <strong>Simulação local.</strong> Nenhuma mensagem real do WhatsApp é enviada e nenhum sistema financeiro é acionado.
-      Relatório completo em <code>saida/relatorio.md</code>.
-      <span id="eventCount"></span>
-    </div>
-  </aside>
+<div class="overlay" id="detailOverlay" hidden>
+  <aside class="drawer" id="detailDrawer" role="dialog" aria-modal="true" aria-label="Detalhes da solicitação"></aside>
 </div>
 
 <script>
-const SIM = {"simulado":true,"tabela_versao":"2026-12-01","periodo":{"inicio":"2026-12-01","fim":"2026-12-15"},"status":"FECHADO_COM_PENDENCIAS","totais":{"entregas_recebidas":13,"entregas_cobradas":7,"entregas_aguardando_aprovacao":3,"entregas_rejeitadas":1,"entregas_retidas":1,"entregas_sem_cobranca":1,"cobranca_emitida":12624.3,"cobranca_recebida":6932.7,"cobranca_em_aberto":2789.1,"cobranca_atrasada":2902.5,"cobranca_aberta_total":5691.6,"repasse_emitido":5534.85,"repasse_pago":4429.3,"repasse_em_aberto":1105.55,"custo_proprio":1622.97,"margem_prevista":5466.48,"margem_realizada":880.43},"itens":[{"id":"DL-1001","lote":"L-2026-1201","cliente":"Auto Center Silva Ltda","uf":"SP","cidade":"São Paulo","modalidade":"propria","transportadora":null,"distancia_km":45,"status_entrega":"entregue","comprovante":"ok","frete_cliente":512.4,"custo_total":139.61,"margem_prevista":372.79,"risco":0,"decisao":"aprovado_automatico","motivo":"Risco 0 <= 30 e frete R$ 512.40 <= R$ 2500.00; comprovante válido.","aprovador":null,"justificativa":null,"ocorrencias":[],"cobranca_id":"COB-DL-1001","cobranca_status":"recebido","repasse_id":null,"repasse_status":null,"custo_proprio_valor":139.61},{"id":"DL-1002","lote":"L-2026-1202","cliente":"Comércio de Veículos Niterói","uf":"RJ","cidade":"Niterói","modalidade":"terceiro","transportadora":"TransRota Logística","distancia_km":120,"status_entrega":"entregue","comprovante":"ok","frete_cliente":971.2,"custo_total":760.0,"margem_prevista":211.2,"risco":25,"decisao":"aprovado_humano","motivo":"Aprovado por humano após análise das exceções.","aprovador":"Marina (Financeiro)","justificativa":"Negociação da viagem confirmada por e-mail com a TransRota; aditivo registrado.","ocorrencias":[{"codigo":"DIVERGENCIA_REPASSE_TERCEIRO","descricao":"Valor negociado com a transportadora difere da tabela em 13.00%.","severidade":"alerta","impacto_risco":25,"requer_humano":true,"recomendacao":"Conferir contrato/negociação da viagem antes de encaminhar o repasse."}],"cobranca_id":"COB-DL-1002","cobranca_status":"em_aberto","repasse_id":"REP-DL-1002","repasse_status":"pago","custo_proprio_valor":null},{"id":"DL-1003","lote":"L-2026-1203","cliente":"Minas Motors BH","uf":"MG","cidade":"Belo Horizonte","modalidade":"propria","transportadora":null,"distancia_km":210,"status_entrega":"entregue","comprovante":"ausente","frete_cliente":1228.5,"custo_total":401.62,"margem_prevista":826.88,"risco":40,"decisao":"aguardando_aprovacao","motivo":"Exige aprovação humana e não há decisão registrada.","aprovador":null,"justificativa":null,"ocorrencias":[{"codigo":"COMPROVANTE_AUSENTE","descricao":"Comprovante de entrega ausente.","severidade":"alerta","impacto_risco":40,"requer_humano":true,"recomendacao":"Solicitar comprovante assinado/foto ao transportador ou motorista antes de cobrar."}],"cobranca_id":null,"cobranca_status":null,"repasse_id":null,"repasse_status":null,"custo_proprio_valor":null},{"id":"DL-1004","lote":"L-2026-1204","cliente":"Veículos Curitiba Premium","uf":"PR","cidade":"Curitiba","modalidade":"terceiro","transportadora":"Sul Cargas","distancia_km":380,"status_entrega":"entregue","comprovante":"ok","frete_cliente":1920.1,"custo_total":1063.45,"margem_prevista":856.65,"risco":0,"decisao":"aprovado_automatico","motivo":"Risco 0 <= 30 e frete R$ 1920.10 <= R$ 2500.00; comprovante válido.","aprovador":null,"justificativa":null,"ocorrencias":[],"cobranca_id":"COB-DL-1004","cobranca_status":"recebido","repasse_id":"REP-DL-1004","repasse_status":"pago","custo_proprio_valor":null},{"id":"DL-1005","lote":"L-2026-1205","cliente":"Bahia Veículos Salvador","uf":"BA","cidade":"Salvador","modalidade":"terceiro","transportadora":"Nordeste Trans","distancia_km":820,"status_entrega":"entregue","comprovante":"ok","frete_cliente":3843.8,"custo_total":2605.85,"margem_prevista":1237.95,"risco":15,"decisao":"aprovado_humano","motivo":"Aprovado por humano após análise das exceções.","aprovador":"Marina (Financeiro)","justificativa":"Entrega de longo curso conferida contra contrato e comprovante.","ocorrencias":[{"codigo":"VALOR_ACIMA_LIMITE_AUTOMATICO","descricao":"Frete do cliente acima do limite de aprovação automática (R$ 3843.80 > R$ 2500.00).","severidade":"alerta","impacto_risco":15,"requer_humano":true,"recomendacao":"Encaminhar para aprovação humana da faixa de valor."}],"cobranca_id":"COB-DL-1005","cobranca_status":"recebido","repasse_id":"REP-DL-1005","repasse_status":"pago","custo_proprio_valor":null},{"id":"DL-1006","lote":"L-2026-1206","cliente":"Garagens Porto Alegre SA","uf":"RS","cidade":"Porto Alegre","modalidade":"propria","transportadora":null,"distancia_km":610,"status_entrega":"entregue","comprovante":"ok","frete_cliente":2902.5,"custo_total":1270.62,"margem_prevista":1631.88,"risco":15,"decisao":"aprovado_humano","motivo":"Aprovado por humano após análise das exceções.","aprovador":"Marina (Financeiro)","justificativa":"Frete própria acima da faixa automática; diária confirmada no relatório de rota.","ocorrencias":[{"codigo":"VALOR_ACIMA_LIMITE_AUTOMATICO","descricao":"Frete do cliente acima do limite de aprovação automática (R$ 2902.50 > R$ 2500.00).","severidade":"alerta","impacto_risco":15,"requer_humano":true,"recomendacao":"Encaminhar para aprovação humana da faixa de valor."}],"cobranca_id":"COB-DL-1006","cobranca_status":"atrasado","repasse_id":null,"repasse_status":null,"custo_proprio_valor":1270.62},{"id":"DL-1007","lote":"L-2026-1207","cliente":"Centro-Oeste Automóveis","uf":"GO","cidade":"Goiânia","modalidade":"terceiro","transportadora":"Cerrado Express","distancia_km":280,"status_entrega":"entregue_com_avaria","comprovante":"ok","frete_cliente":1286.0,"custo_total":878.0,"margem_prevista":408.0,"risco":30,"decisao":"rejeitado","motivo":"Rejeitado por humano após análise das exceções.","aprovador":"Marina (Financeiro)","justificativa":"Avaria em aberto com o cliente; cobrança permanece retida para revisão.","ocorrencias":[{"codigo":"AVARIA_REGISTRADA","descricao":"Entrega concluída com avaria registrada.","severidade":"alerta","impacto_risco":30,"requer_humano":true,"recomendacao":"Revisar desconto, acordo ou retenção da cobrança com o cliente antes de encaminhar."}],"cobranca_id":null,"cobranca_status":null,"repasse_id":null,"repasse_status":null,"custo_proprio_valor":null},{"id":"DL-1008","lote":"L-2026-1208","cliente":"Capital Motors DF","uf":"DF","cidade":"Brasília","modalidade":"terceiro","transportadora":"TransRota Logística","distancia_km":230,"status_entrega":"em_transito","comprovante":null,"frete_cliente":1199.1,"custo_total":804.82,"margem_prevista":394.28,"risco":0,"decisao":"retido","motivo":"Status da entrega é 'em_transito'; ainda não há conclusão para faturar.","aprovador":null,"justificativa":null,"ocorrencias":[{"codigo":"ENTREGA_NAO_CONCLUIDA","descricao":"Status da entrega é 'em_transito'; ainda não há conclusão para faturar.","severidade":"bloqueio","impacto_risco":0,"requer_humano":false,"recomendacao":"Manter retido até a confirmação de entrega e o comprovante."}],"cobranca_id":null,"cobranca_status":null,"repasse_id":null,"repasse_status":null,"custo_proprio_valor":null},{"id":"DL-1009","lote":"L-2026-1209","cliente":"Campinas Seminovos","uf":"SP","cidade":"Campinas","modalidade":"propria","transportadora":null,"distancia_km":95,"status_entrega":"entregue","comprovante":"ok","frete_cliente":656.4,"custo_total":212.74,"margem_prevista":443.66,"risco":0,"decisao":"aprovado_automatico","motivo":"Risco 0 <= 30 e frete R$ 656.40 <= R$ 2500.00; comprovante válido.","aprovador":null,"justificativa":null,"ocorrencias":[],"cobranca_id":"COB-DL-1009","cobranca_status":"recebido","repasse_id":null,"repasse_status":null,"custo_proprio_valor":212.74},{"id":"DL-1010","lote":"L-2026-1210","cliente":"Ilha Veículos Florianópolis","uf":"SC","cidade":"Florianópolis","modalidade":"terceiro","transportadora":"Sul Cargas","distancia_km":520,"status_entrega":"entregue","comprovante":"ilegivel","frete_cliente":2151.2,"custo_total":1458.9,"margem_prevista":692.3,"risco":25,"decisao":"aguardando_aprovacao","motivo":"Exige aprovação humana e não há decisão registrada.","aprovador":null,"justificativa":null,"ocorrencias":[{"codigo":"COMPROVANTE_ILEGIVEL","descricao":"Comprovante de entrega ilegível.","severidade":"alerta","impacto_risco":25,"requer_humano":true,"recomendacao":"Pedir reenvio do comprovante legível ou validar por outro meio."}],"cobranca_id":null,"cobranca_status":null,"repasse_id":null,"repasse_status":null,"custo_proprio_valor":null},{"id":"DL-1011","lote":"L-2026-1211","cliente":"Pernambuco Veículos Recife","uf":"PE","cidade":"Recife","modalidade":"terceiro","transportadora":"Nordeste Trans","distancia_km":730,"status_entrega":"entregue","comprovante":"ok","frete_cliente":3265.0,"custo_total":1900.0,"margem_prevista":1365.0,"risco":40,"decisao":"aguardando_aprovacao","motivo":"Exige aprovação humana e não há decisão registrada.","aprovador":null,"justificativa":null,"ocorrencias":[{"codigo":"DIVERGENCIA_REPASSE_TERCEIRO","descricao":"Valor negociado com a transportadora difere da tabela em -12.00%.","severidade":"alerta","impacto_risco":25,"requer_humano":true,"recomendacao":"Conferir contrato/negociação da viagem antes de encaminhar o repasse."},{"codigo":"VALOR_ACIMA_LIMITE_AUTOMATICO","descricao":"Frete do cliente acima do limite de aprovação automática (R$ 3265.00 > R$ 2500.00).","severidade":"alerta","impacto_risco":15,"requer_humano":true,"recomendacao":"Encaminhar para aprovação humana da faixa de valor."}],"cobranca_id":null,"cobranca_status":null,"repasse_id":null,"repasse_status":null,"custo_proprio_valor":null},{"id":"DL-1012","lote":"L-2026-1212","cliente":"Triângulo Motors","uf":"MG","cidade":"Uberlândia","modalidade":"propria","transportadora":null,"distancia_km":560,"status_entrega":"cancelada","comprovante":null,"frete_cliente":1794.0,"custo_total":838.0,"margem_prevista":956.0,"risco":0,"decisao":"sem_cobranca","motivo":"Entrega cancelada (regra ENTREGA_CANCELADA).","aprovador":null,"justificativa":null,"ocorrencias":[{"codigo":"ENTREGA_CANCELADA","descricao":"Entrega cancelada; não há serviço prestado a cobrar.","severidade":"bloqueio","impacto_risco":0,"requer_humano":false,"recomendacao":"Encerrar sem cobrança e conferir se houve taxa de cancelamento contratual."}],"cobranca_id":null,"cobranca_status":null,"repasse_id":null,"repasse_status":null,"custo_proprio_valor":null},{"id":"DL-1013","lote":"L-2026-1213","cliente":"Maringá Automóveis","uf":"PR","cidade":"Maringá","modalidade":"terceiro","transportadora":"Sul Cargas","distancia_km":420,"status_entrega":"entregue","comprovante":"ok","frete_cliente":1817.9,"custo_total":1105.55,"margem_prevista":712.35,"risco":0,"decisao":"aprovado_automatico","motivo":"Risco 0 <= 30 e frete R$ 1817.90 <= R$ 2500.00; comprovante válido.","aprovador":null,"justificativa":null,"ocorrencias":[],"cobranca_id":"COB-DL-1013","cobranca_status":"em_aberto","repasse_id":"REP-DL-1013","repasse_status":"em_aberto","custo_proprio_valor":null}],"cobrancas":[{"id":"COB-DL-1001","tipo":"cobranca_cliente","entrega_id":"DL-1001","destinatario":"Auto Center Silva Ltda","valor":512.4,"status":"recebido","chave":"cobranca:DL-1001"},{"id":"COB-DL-1002","tipo":"cobranca_cliente","entrega_id":"DL-1002","destinatario":"Comércio de Veículos Niterói","valor":971.2,"status":"em_aberto","chave":"cobranca:DL-1002"},{"id":"COB-DL-1004","tipo":"cobranca_cliente","entrega_id":"DL-1004","destinatario":"Veículos Curitiba Premium","valor":1920.1,"status":"recebido","chave":"cobranca:DL-1004"},{"id":"COB-DL-1005","tipo":"cobranca_cliente","entrega_id":"DL-1005","destinatario":"Bahia Veículos Salvador","valor":3843.8,"status":"recebido","chave":"cobranca:DL-1005"},{"id":"COB-DL-1006","tipo":"cobranca_cliente","entrega_id":"DL-1006","destinatario":"Garagens Porto Alegre SA","valor":2902.5,"status":"atrasado","chave":"cobranca:DL-1006"},{"id":"COB-DL-1009","tipo":"cobranca_cliente","entrega_id":"DL-1009","destinatario":"Campinas Seminovos","valor":656.4,"status":"recebido","chave":"cobranca:DL-1009"},{"id":"COB-DL-1013","tipo":"cobranca_cliente","entrega_id":"DL-1013","destinatario":"Maringá Automóveis","valor":1817.9,"status":"em_aberto","chave":"cobranca:DL-1013"}],"repasses":[{"id":"REP-DL-1002","tipo":"repasse_terceiro","entrega_id":"DL-1002","destinatario":"TransRota Logística","valor":760.0,"status":"pago","chave":"repasse:DL-1002"},{"id":"REP-DL-1004","tipo":"repasse_terceiro","entrega_id":"DL-1004","destinatario":"Sul Cargas","valor":1063.45,"status":"pago","chave":"repasse:DL-1004"},{"id":"REP-DL-1005","tipo":"repasse_terceiro","entrega_id":"DL-1005","destinatario":"Nordeste Trans","valor":2605.85,"status":"pago","chave":"repasse:DL-1005"},{"id":"REP-DL-1013","tipo":"repasse_terceiro","entrega_id":"DL-1013","destinatario":"Sul Cargas","valor":1105.55,"status":"em_aberto","chave":"repasse:DL-1013"}],"custos_proprios":[{"id":"CUS-DL-1001","tipo":"custo_proprio","entrega_id":"DL-1001","destinatario":"Frota própria","valor":139.61,"status":"apropriado","chave":null},{"id":"CUS-DL-1006","tipo":"custo_proprio","entrega_id":"DL-1006","destinatario":"Frota própria","valor":1270.62,"status":"apropriado","chave":null},{"id":"CUS-DL-1009","tipo":"custo_proprio","entrega_id":"DL-1009","destinatario":"Frota própria","valor":212.74,"status":"apropriado","chave":null}],"pendencias_financeiras":[{"tipo":"cobranca_cliente","entrega_id":"DL-1002","destinatario":"Comércio de Veículos Niterói","valor":971.2,"status":"em_aberto"},{"tipo":"cobranca_cliente","entrega_id":"DL-1006","destinatario":"Garagens Porto Alegre SA","valor":2902.5,"status":"atrasado"},{"tipo":"cobranca_cliente","entrega_id":"DL-1013","destinatario":"Maringá Automóveis","valor":1817.9,"status":"em_aberto"},{"tipo":"repasse_terceiro","entrega_id":"DL-1013","destinatario":"Sul Cargas","valor":1105.55,"status":"em_aberto"}],"aprovacoes_pendentes":[{"entrega_id":"DL-1003","cliente":"Minas Motors BH","frete_cliente":1228.5,"risco":40,"excecoes":["COMPROVANTE_AUSENTE"],"recomendacoes":["Solicitar comprovante assinado/foto ao transportador ou motorista antes de cobrar."]},{"entrega_id":"DL-1010","cliente":"Ilha Veículos Florianópolis","frete_cliente":2151.2,"risco":25,"excecoes":["COMPROVANTE_ILEGIVEL"],"recomendacoes":["Pedir reenvio do comprovante legível ou validar por outro meio."]},{"entrega_id":"DL-1011","cliente":"Pernambuco Veículos Recife","frete_cliente":3265.0,"risco":40,"excecoes":["DIVERGENCIA_REPASSE_TERCEIRO","VALOR_ACIMA_LIMITE_AUTOMATICO"],"recomendacoes":["Conferir contrato/negociação da viagem antes de encaminhar o repasse.","Encaminhar para aprovação humana da faixa de valor."]}],"itens_fora_do_fechamento":[{"entrega_id":"DL-1003","cliente":"Minas Motors BH","status":"aguardando_aprovacao","motivo":"Exige aprovação humana e não há decisão registrada."},{"entrega_id":"DL-1007","cliente":"Centro-Oeste Automóveis","status":"rejeitado","motivo":"Rejeitado por humano após análise das exceções."},{"entrega_id":"DL-1008","cliente":"Capital Motors DF","status":"retido","motivo":"Status da entrega é 'em_transito'; ainda não há conclusão para faturar."},{"entrega_id":"DL-1010","cliente":"Ilha Veículos Florianópolis","status":"aguardando_aprovacao","motivo":"Exige aprovação humana e não há decisão registrada."},{"entrega_id":"DL-1011","cliente":"Pernambuco Veículos Recife","status":"aguardando_aprovacao","motivo":"Exige aprovação humana e não há decisão registrada."},{"entrega_id":"DL-1012","cliente":"Triângulo Motors","status":"sem_cobranca","motivo":"Entrega cancelada (regra ENTREGA_CANCELADA)."}],"total_eventos":81};
+const SIM = {"simulado":true,"tabela_versao":"tabela-ficticia-2026-12-17","versao_processo":"simulacao-processo-real-2026-12-17","relogio_inicial":"2026-12-17T09:00:00","periodo":{"inicio":"2026-12-01","fim":"2026-12-17"},"status":"FECHADO_COM_PENDENCIAS","responsavel":"Gestor","controle_3":"Central (Controle 3) — controle de entrada e saída de lote do pátio","fluxo_rd":["apresentacao","negociacao","aceite","pagamento","lancamento"],"regra_nf_prestador":"NF do prestador -> Gestor encaminha ao financeiro -> pagamento todo dia 10 de cada mês, após a entrega dos lotes.","regra_pagamento":"Frete antecipado, valor integral, Pix ou boleto na Carteira VIP; sem pagamento não envia para programação.","totais":{"solicitacoes_recebidas":15,"cotacoes_realizadas":14,"propostas_geradas":13,"contratos_aceitos":11,"nao_vendas":1,"aguardando_logistica":1,"aguardando_lote":1,"aguardando_aceite":1,"aguardando_pagamento":1,"liberados_programacao":0,"em_transito":1,"finalizados":3,"finalizados_com_pendencia":2,"cancelados_sem_onus":1,"cancelados_com_taxa":2,"cancelados_reembolso_integral":1,"cobrancas_geradas":9400.0,"cobranca_recebida":7425.0,"cobranca_pendente":1975.0,"cobranca_cancelada_sem_onus":700.0,"receita_recebida_ativa":5335.0,"cobranca_recebida_cancelada":2090.0,"taxa_cancelamento_retida":2104.5,"reembolsos_devidos":1005.5,"credito_contratada_a_cobrar":1020.0,"receita_liquida_recebida":6419.5,"custos_frota_ativos":3255.0,"margem_realizada_ativa":2080.0,"margem_prevista_pendente":985.0,"margem_prevista_total":3065.0,"notas_fiscais_em_analise":1,"valor_nf_em_analise":690.0,"divergencia_nf_placcar":130.0},"itens":[{"id":"DL-2001","lote":"L-2026-3001","cliente":"Auto Center Silva Ltda","contato":"Rafael","origem":"Campinas","uf_origem":"SP","destino":"São Paulo","uf_destino":"SP","servico":"padrao","status_lote":"pago","tipo_destinatario":"particular","intermediacao_carbuy":null,"aceite":"aceito","forma_pagamento":"pix","status_pagamento":"pago","data_pagamento":"2026-12-02","status_entrega":"entregue","comprovante":"ok","data_entrega":"2026-12-05","km_estimado":null,"valor_manual_sugerido":null,"prazo_manual_sugerido":null,"status":"finalizado","motivo":"Pagamento confirmado, entrega concluída e comprovante válido.","aprovador":null,"risco":0,"ocorrencias":[],"calculo":{"frete_tabela":480.0,"frete_cliente":480.0,"servico":"padrao","km":95.0,"faixa":"51-100","prazo_dias":5,"multiplicador_servico":1.0,"valor_moto":312.0,"custo_frota":300.0,"margem_prevista":180.0,"origem_preco":"tabela","detalhe":{"rota":"Campinas - São Paulo","tipo_frota":"PROPRIO","padrao_tabela":480.0,"rapido_tabela":528.0,"express_tabela":600.0}},"frete_cliente":480.0,"custo_frota":300.0,"margem_prevista":180.0,"proposta":{"id":"PROP-DL-2001","solicitacao_id":"DL-2001","lote":"L-2026-3001","cliente":"Auto Center Silva Ltda","rd_etapa":"lancamento","status":"aceita","status_contrato":"aceito","aceite":"aceito","aceite_texto":"De Acordo","contrato":{"id":"CT-DL-2001","solicitacao_id":"DL-2001","lote":"L-2026-3001","cliente":"Auto Center Silva Ltda","servico":"padrao","origem":"Campinas/SP","destino":"São Paulo/SP","km":95.0,"faixa":"51-100","valor_frete":480.0,"moeda":"BRL","prazo_dias":5,"tolerancia_prazo_percentual":0.5,"tolerancia_prazo_dias":3,"prazo_limite_com_tolerancia_dias":8,"origem_preco":"tabela","aprovacao_logistica":null,"condicoes_gerais":"Termos e Condições Gerais de Prestação de Serviços de Transporte de Veículo (VIP Gestão e Logística S.A., cláusulas 1.1 a 1.9)","condicoes_especificas":"Veículo, valor do frete, prazo, endereço de origem e destino enviados por WhatsApp junto com o Termo (cláusula 2.1).","forma_aceite":"Cliente responde \"De Acordo\" na conversa de WhatsApp (cláusula 2.2).","aceite_texto":"De Acordo","pagamento":"Antecipado, valor integral, Pix ou boleto gerados na Carteira VIP (cláusula 3.1; sem pagamento não envia para programação).","cancelamento":"Cl. 1.4/1.5/1.6: antes do pagamento sem ônus; após, 15% se sem remoção ou custos reais limitados a 2x; reembolso em até 10 dias úteis; força maior/culpa da VIP = devolução integral.","foro":"São Luís/MA (cláusula 4.1)."},"observacao":"Aceite registrado no RD; pagamento identificado; lançamento concluído."},"carteira":{"id":"CART-DL-2001","tipo":"cobranca_frete_delivery","solicitacao_id":"DL-2001","cliente":"Auto Center Silva Ltda","valor":480.0,"moeda":"BRL","forma":"pix","canal":"Carteira VIP","status":"pago","status_cor":"verde","data_geracao":"2026-12-17","data_pagamento":"2026-12-02","pix_cancelavel":false,"pode_excluir":false,"enviado_programacao":true,"idempotencia_chave":"carteira:DL-2001","observacao":"Pago (verde)."},"programacao":{"id":"PRG-DL-2001","solicitacao_id":"DL-2001","status":"entregue","enviado_para_programacao":true,"controlado_por":"Consultor/analista (controle dos envios)","agendamento":"Pátio de origem","documentos":["Termo de Vistoria na coleta"],"observacao_documentos":"Termo de Vistoria emitido pela VIP na coleta.","prazo_dias":5,"prazo_unidade":"dias (confirmar se corridos ou úteis)","tolerancia_prazo_dias":3,"data_base":"2026-12-02","prazo_limite_entrega":"2026-12-07","prazo_limite_com_tolerancia":"2026-12-10","data_entrega":"2026-12-05","dentro_do_prazo":true,"dentro_da_tolerancia":true,"clausulas_prazo":"1.3 (termo inicial = pagamento ou liberação do bem, o que ocorrer por último), 1.3.1 (tolerância de até 50%), 1.3.2 (AM/RO/multimodal até 60 dias úteis), 1.3.3 (rotas de difícil acesso dependem do fechamento da carga)."},"finalizacao":{"id":"FIN-DL-2001","solicitacao_id":"DL-2001","status":"finalizado","consultor_responsavel":"Consultor VIP (simulado)","termo_vistoria":"conferido_no_recebimento","comprovante":"ok","data_entrega":"2026-12-05","pendencias":[],"codigos_pendencia":[],"observacao":"Finalização do Delivery pelo consultor."},"cancelamento":null,"reembolso":null,"nota_fiscal":null,"nao_venda":null,"custo_proprio":{"id":"CUS-DL-2001","tipo":"custo_frota_propria","solicitacao_id":"DL-2001","valor":300.0,"moeda":"BRL","status":"apropriado","origem":"Frota própria (hoje não há prestador terceiro)","data_apropriacao":"2026-12-02"}},{"id":"DL-2002","lote":"L-2026-3002","cliente":"Comércio de Veículos Niterói","contato":"Camila","origem":"Campinas","uf_origem":"SP","destino":"Rio de Janeiro","uf_destino":"RJ","servico":"rapido","status_lote":"pago","tipo_destinatario":"banco_seguradora","intermediacao_carbuy":false,"aceite":"aceito","forma_pagamento":"boleto","status_pagamento":"pago","data_pagamento":"2026-12-03","status_entrega":"entregue","comprovante":"ok","data_entrega":"2026-12-08","km_estimado":null,"valor_manual_sugerido":null,"prazo_manual_sugerido":null,"status":"finalizado","motivo":"Pagamento confirmado, entrega concluída e comprovante válido.","aprovador":null,"risco":0,"ocorrencias":[{"codigo":"NOTA_VENDA_BANCO_SEGURADORA","descricao":"Banco/seguradora exige nota de venda ou nota de intermediação.","severidade":"info","impacto_risco":0,"requer_humano":false,"recomendacao":"Anexar a nota de venda ao agendamento."}],"calculo":{"frete_tabela":1265.0,"frete_cliente":1265.0,"servico":"rapido","km":430.0,"faixa":"401-800","prazo_dias":15,"multiplicador_servico":1.1,"valor_moto":747.5,"custo_frota":720.0,"margem_prevista":545.0,"origem_preco":"tabela","detalhe":{"rota":"Campinas - Rio de Janeiro","tipo_frota":"PROPRIO","padrao_tabela":1150.0,"rapido_tabela":1265.0,"express_tabela":1437.5}},"frete_cliente":1265.0,"custo_frota":720.0,"margem_prevista":545.0,"proposta":{"id":"PROP-DL-2002","solicitacao_id":"DL-2002","lote":"L-2026-3002","cliente":"Comércio de Veículos Niterói","rd_etapa":"lancamento","status":"aceita","status_contrato":"aceito","aceite":"aceito","aceite_texto":"De Acordo","contrato":{"id":"CT-DL-2002","solicitacao_id":"DL-2002","lote":"L-2026-3002","cliente":"Comércio de Veículos Niterói","servico":"rapido","origem":"Campinas/SP","destino":"Rio de Janeiro/RJ","km":430.0,"faixa":"401-800","valor_frete":1265.0,"moeda":"BRL","prazo_dias":15,"tolerancia_prazo_percentual":0.5,"tolerancia_prazo_dias":8,"prazo_limite_com_tolerancia_dias":23,"origem_preco":"tabela","aprovacao_logistica":null,"condicoes_gerais":"Termos e Condições Gerais de Prestação de Serviços de Transporte de Veículo (VIP Gestão e Logística S.A., cláusulas 1.1 a 1.9)","condicoes_especificas":"Veículo, valor do frete, prazo, endereço de origem e destino enviados por WhatsApp junto com o Termo (cláusula 2.1).","forma_aceite":"Cliente responde \"De Acordo\" na conversa de WhatsApp (cláusula 2.2).","aceite_texto":"De Acordo","pagamento":"Antecipado, valor integral, Pix ou boleto gerados na Carteira VIP (cláusula 3.1; sem pagamento não envia para programação).","cancelamento":"Cl. 1.4/1.5/1.6: antes do pagamento sem ônus; após, 15% se sem remoção ou custos reais limitados a 2x; reembolso em até 10 dias úteis; força maior/culpa da VIP = devolução integral.","foro":"São Luís/MA (cláusula 4.1)."},"observacao":"Aceite registrado no RD; pagamento identificado; lançamento concluído."},"carteira":{"id":"CART-DL-2002","tipo":"cobranca_frete_delivery","solicitacao_id":"DL-2002","cliente":"Comércio de Veículos Niterói","valor":1265.0,"moeda":"BRL","forma":"boleto","canal":"Carteira VIP","status":"pago","status_cor":"verde","data_geracao":"2026-12-17","data_pagamento":"2026-12-03","pix_cancelavel":false,"pode_excluir":false,"enviado_programacao":true,"idempotencia_chave":"carteira:DL-2002","observacao":"Pago (verde)."},"programacao":{"id":"PRG-DL-2002","solicitacao_id":"DL-2002","status":"entregue","enviado_para_programacao":true,"controlado_por":"Consultor/analista (controle dos envios)","agendamento":"Pátio de origem (banco/seguradora)","documentos":["nota de venda"],"observacao_documentos":"Banco/seguradora exige nota de venda ou nota de intermediação.","prazo_dias":15,"prazo_unidade":"dias (confirmar se corridos ou úteis)","tolerancia_prazo_dias":8,"data_base":"2026-12-03","prazo_limite_entrega":"2026-12-18","prazo_limite_com_tolerancia":"2026-12-26","data_entrega":"2026-12-08","dentro_do_prazo":true,"dentro_da_tolerancia":true,"clausulas_prazo":"1.3 (termo inicial = pagamento ou liberação do bem, o que ocorrer por último), 1.3.1 (tolerância de até 50%), 1.3.2 (AM/RO/multimodal até 60 dias úteis), 1.3.3 (rotas de difícil acesso dependem do fechamento da carga)."},"finalizacao":{"id":"FIN-DL-2002","solicitacao_id":"DL-2002","status":"finalizado","consultor_responsavel":"Consultor VIP (simulado)","termo_vistoria":"conferido_no_recebimento","comprovante":"ok","data_entrega":"2026-12-08","pendencias":[],"codigos_pendencia":[],"observacao":"Finalização do Delivery pelo consultor."},"cancelamento":null,"reembolso":null,"nota_fiscal":null,"nao_venda":null,"custo_proprio":{"id":"CUS-DL-2002","tipo":"custo_frota_propria","solicitacao_id":"DL-2002","valor":720.0,"moeda":"BRL","status":"apropriado","origem":"Frota própria (hoje não há prestador terceiro)","data_apropriacao":"2026-12-03"}},{"id":"DL-2003","lote":"L-2026-3003","cliente":"Frota Nordeste Locadora","contato":"Bruno","origem":"Salvador","uf_origem":"BA","destino":"Recife","uf_destino":"PE","servico":"express","status_lote":"pago","tipo_destinatario":"particular","intermediacao_carbuy":null,"aceite":"aceito","forma_pagamento":"pix","status_pagamento":"pendente","data_pagamento":null,"status_entrega":null,"comprovante":null,"data_entrega":null,"km_estimado":null,"valor_manual_sugerido":null,"prazo_manual_sugerido":null,"status":"aguardando_pagamento","motivo":"Aceite registrado; cobrança na Carteira VIP pendente (amarelo). Sem pagamento não envia para a programação; Pix pode ser cancelado e a cobrança excluída.","aprovador":null,"risco":5,"ocorrencias":[{"codigo":"PAGAMENTO_PENDENTE","descricao":"Cobrança gerada na Carteira VIP aguardando pagamento.","severidade":"alerta","impacto_risco":5,"requer_humano":false,"recomendacao":"Status Pendente (amarelo): pode cancelar o Pix ou excluir a cobrança; sem pagamento não envia para a programação."}],"calculo":{"frete_tabela":1975.0,"frete_cliente":1975.0,"servico":"express","km":840.0,"faixa":"801-1200","prazo_dias":20,"multiplicador_servico":1.25,"valor_moto":1027.0,"custo_frota":990.0,"margem_prevista":985.0,"origem_preco":"tabela","detalhe":{"rota":"Salvador - Recife","tipo_frota":"PROPRIO","padrao_tabela":1580.0,"rapido_tabela":1738.0,"express_tabela":1975.0}},"frete_cliente":1975.0,"custo_frota":990.0,"margem_prevista":985.0,"proposta":{"id":"PROP-DL-2003","solicitacao_id":"DL-2003","lote":"L-2026-3003","cliente":"Frota Nordeste Locadora","rd_etapa":"pagamento","status":"aceita","status_contrato":"aceito","aceite":"aceito","aceite_texto":"De Acordo","contrato":{"id":"CT-DL-2003","solicitacao_id":"DL-2003","lote":"L-2026-3003","cliente":"Frota Nordeste Locadora","servico":"express","origem":"Salvador/BA","destino":"Recife/PE","km":840.0,"faixa":"801-1200","valor_frete":1975.0,"moeda":"BRL","prazo_dias":20,"tolerancia_prazo_percentual":0.5,"tolerancia_prazo_dias":10,"prazo_limite_com_tolerancia_dias":30,"origem_preco":"tabela","aprovacao_logistica":null,"condicoes_gerais":"Termos e Condições Gerais de Prestação de Serviços de Transporte de Veículo (VIP Gestão e Logística S.A., cláusulas 1.1 a 1.9)","condicoes_especificas":"Veículo, valor do frete, prazo, endereço de origem e destino enviados por WhatsApp junto com o Termo (cláusula 2.1).","forma_aceite":"Cliente responde \"De Acordo\" na conversa de WhatsApp (cláusula 2.2).","aceite_texto":"De Acordo","pagamento":"Antecipado, valor integral, Pix ou boleto gerados na Carteira VIP (cláusula 3.1; sem pagamento não envia para programação).","cancelamento":"Cl. 1.4/1.5/1.6: antes do pagamento sem ônus; após, 15% se sem remoção ou custos reais limitados a 2x; reembolso em até 10 dias úteis; força maior/culpa da VIP = devolução integral.","foro":"São Luís/MA (cláusula 4.1)."},"observacao":"Aceite registrado; aguardando pagamento na Carteira VIP."},"carteira":{"id":"CART-DL-2003","tipo":"cobranca_frete_delivery","solicitacao_id":"DL-2003","cliente":"Frota Nordeste Locadora","valor":1975.0,"moeda":"BRL","forma":"pix","canal":"Carteira VIP","status":"pendente","status_cor":"amarelo","data_geracao":"2026-12-17","data_pagamento":null,"pix_cancelavel":true,"pode_excluir":true,"enviado_programacao":false,"idempotencia_chave":"carteira:DL-2003","observacao":"Pendente / aguardando pagamento (amarelo) — Pix cancelável e cobrança excluível."},"programacao":null,"finalizacao":null,"cancelamento":null,"reembolso":null,"nota_fiscal":null,"nao_venda":null,"custo_proprio":null},{"id":"DL-2004","lote":"L-2026-3004","cliente":"Posto e Oficina Belém","contato":"Patrícia","origem":"São Luís","uf_origem":"MA","destino":"Belém","uf_destino":"PA","servico":"padrao","status_lote":"pago","tipo_destinatario":"particular","intermediacao_carbuy":null,"aceite":"sem_resposta","forma_pagamento":null,"status_pagamento":null,"data_pagamento":null,"status_entrega":null,"comprovante":null,"data_entrega":null,"km_estimado":null,"valor_manual_sugerido":null,"prazo_manual_sugerido":null,"status":"aguardando_aceite","motivo":"Aguardando retorno do cliente no RD; o disparo pode ser repetido e o acionamento do Genesis é opcional, a critério do consultor.","aprovador":null,"risco":10,"ocorrencias":[{"codigo":"SEM_RETORNO_CLIENTE","descricao":"Cliente ainda não respondeu à proposta no RD.","severidade":"alerta","impacto_risco":10,"requer_humano":false,"recomendacao":"Repetir o disparo pelo RD; acionar o Genesis é opcional e fica a critério do consultor."}],"calculo":{"frete_tabela":1060.0,"frete_cliente":1060.0,"servico":"padrao","km":580.0,"faixa":"401-800","prazo_dias":15,"multiplicador_servico":1.0,"valor_moto":689.0,"custo_frota":660.0,"margem_prevista":400.0,"origem_preco":"tabela","detalhe":{"rota":"São Luís - Belém","tipo_frota":"PROPRIO","padrao_tabela":1060.0,"rapido_tabela":1166.0,"express_tabela":1325.0}},"frete_cliente":1060.0,"custo_frota":660.0,"margem_prevista":400.0,"proposta":{"id":"PROP-DL-2004","solicitacao_id":"DL-2004","lote":"L-2026-3004","cliente":"Posto e Oficina Belém","rd_etapa":"apresentacao","status":"aguardando_retorno","status_contrato":"aguardando_aceite","aceite":"sem_resposta","aceite_texto":null,"contrato":{"id":"CT-DL-2004","solicitacao_id":"DL-2004","lote":"L-2026-3004","cliente":"Posto e Oficina Belém","servico":"padrao","origem":"São Luís/MA","destino":"Belém/PA","km":580.0,"faixa":"401-800","valor_frete":1060.0,"moeda":"BRL","prazo_dias":15,"tolerancia_prazo_percentual":0.5,"tolerancia_prazo_dias":8,"prazo_limite_com_tolerancia_dias":23,"origem_preco":"tabela","aprovacao_logistica":null,"condicoes_gerais":"Termos e Condições Gerais de Prestação de Serviços de Transporte de Veículo (VIP Gestão e Logística S.A., cláusulas 1.1 a 1.9)","condicoes_especificas":"Veículo, valor do frete, prazo, endereço de origem e destino enviados por WhatsApp junto com o Termo (cláusula 2.1).","forma_aceite":"Cliente responde \"De Acordo\" na conversa de WhatsApp (cláusula 2.2).","aceite_texto":null,"pagamento":"Antecipado, valor integral, Pix ou boleto gerados na Carteira VIP (cláusula 3.1; sem pagamento não envia para programação).","cancelamento":"Cl. 1.4/1.5/1.6: antes do pagamento sem ônus; após, 15% se sem remoção ou custos reais limitados a 2x; reembolso em até 10 dias úteis; força maior/culpa da VIP = devolução integral.","foro":"São Luís/MA (cláusula 4.1)."},"observacao":"Repetir o disparo pelo RD; acionar o Genesis é opcional, a critério do consultor."},"carteira":null,"programacao":null,"finalizacao":null,"cancelamento":null,"reembolso":null,"nota_fiscal":null,"nao_venda":null,"custo_proprio":null},{"id":"DL-2005","lote":"L-2026-3005","cliente":"Sul Veículos Seminovos","contato":"Diego","origem":"Curitiba","uf_origem":"PR","destino":"Florianópolis","uf_destino":"SC","servico":"padrao","status_lote":"pago","tipo_destinatario":"particular","intermediacao_carbuy":null,"aceite":"recusado","forma_pagamento":null,"status_pagamento":null,"data_pagamento":null,"status_entrega":null,"comprovante":null,"data_entrega":null,"km_estimado":null,"valor_manual_sugerido":null,"prazo_manual_sugerido":null,"status":"nao_venda","motivo":"Cliente recusou a proposta de Delivery: registrar NÃO VENDA no Placcar.","aprovador":null,"risco":5,"ocorrencias":[{"codigo":"ACEITE_RECUSADO","descricao":"Cliente recusou a proposta de Delivery.","severidade":"bloqueio","impacto_risco":5,"requer_humano":false,"recomendacao":"Registrar NÃO VENDA no Placcar."}],"calculo":{"frete_tabela":690.0,"frete_cliente":690.0,"servico":"padrao","km":300.0,"faixa":"251-400","prazo_dias":10,"multiplicador_servico":1.0,"valor_moto":448.5,"custo_frota":430.0,"margem_prevista":260.0,"origem_preco":"tabela","detalhe":{"rota":"Curitiba - Florianópolis","tipo_frota":"PROPRIO","padrao_tabela":690.0,"rapido_tabela":759.0,"express_tabela":862.5}},"frete_cliente":690.0,"custo_frota":430.0,"margem_prevista":260.0,"proposta":{"id":"PROP-DL-2005","solicitacao_id":"DL-2005","lote":"L-2026-3005","cliente":"Sul Veículos Seminovos","rd_etapa":"negociacao","status":"recusada","status_contrato":"recusado","aceite":"recusado","aceite_texto":null,"contrato":{"id":"CT-DL-2005","solicitacao_id":"DL-2005","lote":"L-2026-3005","cliente":"Sul Veículos Seminovos","servico":"padrao","origem":"Curitiba/PR","destino":"Florianópolis/SC","km":300.0,"faixa":"251-400","valor_frete":690.0,"moeda":"BRL","prazo_dias":10,"tolerancia_prazo_percentual":0.5,"tolerancia_prazo_dias":5,"prazo_limite_com_tolerancia_dias":15,"origem_preco":"tabela","aprovacao_logistica":null,"condicoes_gerais":"Termos e Condições Gerais de Prestação de Serviços de Transporte de Veículo (VIP Gestão e Logística S.A., cláusulas 1.1 a 1.9)","condicoes_especificas":"Veículo, valor do frete, prazo, endereço de origem e destino enviados por WhatsApp junto com o Termo (cláusula 2.1).","forma_aceite":"Cliente responde \"De Acordo\" na conversa de WhatsApp (cláusula 2.2).","aceite_texto":null,"pagamento":"Antecipado, valor integral, Pix ou boleto gerados na Carteira VIP (cláusula 3.1; sem pagamento não envia para programação).","cancelamento":"Cl. 1.4/1.5/1.6: antes do pagamento sem ônus; após, 15% se sem remoção ou custos reais limitados a 2x; reembolso em até 10 dias úteis; força maior/culpa da VIP = devolução integral.","foro":"São Luís/MA (cláusula 4.1)."},"observacao":"Cliente recusou a proposta: registrar NÃO VENDA no Placcar."},"carteira":null,"programacao":null,"finalizacao":null,"cancelamento":null,"reembolso":null,"nota_fiscal":null,"nao_venda":{"id":"NV-DL-2005","solicitacao_id":"DL-2005","cliente":"Sul Veículos Seminovos","lote":"L-2026-3005","sistema":"Placcar","motivo":"Cliente recusou a proposta de Delivery: registrar NÃO VENDA no Placcar.","status":"registrada","data_registro":"2026-12-17"},"custo_proprio":null},{"id":"DL-2006","lote":"L-2026-3006","cliente":"Espírito Santo Motors","contato":"Renata","origem":"Campinas","uf_origem":"SP","destino":"Vitória","uf_destino":"ES","servico":"padrao","status_lote":"pago","tipo_destinatario":"particular","intermediacao_carbuy":null,"aceite":null,"forma_pagamento":null,"status_pagamento":null,"data_pagamento":null,"status_entrega":null,"comprovante":null,"data_entrega":null,"km_estimado":950,"valor_manual_sugerido":1450.0,"prazo_manual_sugerido":12,"status":"aguardando_logistica","motivo":"Rota sem tabela: aguardando Adelson (Logística)/roteirizador definir valor e prazo; sem rota, NÃO VENDA no Placcar.","aprovador":null,"risco":20,"ocorrencias":[{"codigo":"ROTA_SEM_TABELA","descricao":"Rota origem x destino não existe na tabela de frota própria.","severidade":"bloqueio","impacto_risco":20,"requer_humano":true,"recomendacao":"Acionar Adelson (Logística)/roteirizador da região para definir valor e prazo; sem rota aprovada, registrar NÃO VENDA no Placcar."}],"calculo":null,"frete_cliente":null,"custo_frota":null,"margem_prevista":null,"proposta":null,"carteira":null,"programacao":null,"finalizacao":null,"cancelamento":null,"reembolso":null,"nota_fiscal":null,"nao_venda":null,"custo_proprio":null},{"id":"DL-2007","lote":"L-2026-3007","cliente":"Teresina Representações","contato":"Marcelo","origem":"Teresina","uf_origem":"PI","destino":"Fortaleza","uf_destino":"CE","servico":"padrao","status_lote":"pago","tipo_destinatario":"orgao_publico","intermediacao_carbuy":null,"aceite":"aceito","forma_pagamento":"pix","status_pagamento":"pago","data_pagamento":"2026-12-05","status_entrega":"entregue","comprovante":"ok","data_entrega":"2026-12-12","km_estimado":600,"valor_manual_sugerido":null,"prazo_manual_sugerido":null,"status":"finalizado","motivo":"Pagamento confirmado, entrega concluída e comprovante válido.","aprovador":"Adelson (Logística)","risco":0,"ocorrencias":[{"codigo":"ROTA_APROVADA_LOGISTICA","descricao":"Rota sem tabela aprovada pela logística com valor e prazo definidos.","severidade":"info","impacto_risco":0,"requer_humano":false,"recomendacao":"Seguir com o valor e o prazo aprovados; registrar a aprovação no contrato."},{"codigo":"DOCUMENTOS_ORGAO_PUBLICO","descricao":"Destinatário é órgão público: documentos de agendamento variam conforme o edital.","severidade":"info","impacto_risco":0,"requer_humano":false,"recomendacao":"Conferir no edital os documentos exigidos para agendar a coleta no pátio."}],"calculo":{"frete_tabela":null,"frete_cliente":1350.0,"servico":"padrao","km":600.0,"faixa":"401-800","prazo_dias":12,"multiplicador_servico":1.0,"valor_moto":877.5,"custo_frota":830.0,"margem_prevista":520.0,"origem_preco":"aprovado_logistica","detalhe":{"rota":"Teresina - Fortaleza","tipo_frota":"PROPRIO","aprovador":"Adelson (Logística)","justificativa":"Rota nova aprovada pela logística (Adelson/roteirizador da região).","valor_aprovado":1350.0,"prazo_aprovado_dias":12,"km_estimado":600.0}},"frete_cliente":1350.0,"custo_frota":830.0,"margem_prevista":520.0,"proposta":{"id":"PROP-DL-2007","solicitacao_id":"DL-2007","lote":"L-2026-3007","cliente":"Teresina Representações","rd_etapa":"lancamento","status":"aceita","status_contrato":"aceito","aceite":"aceito","aceite_texto":"De Acordo","contrato":{"id":"CT-DL-2007","solicitacao_id":"DL-2007","lote":"L-2026-3007","cliente":"Teresina Representações","servico":"padrao","origem":"Teresina/PI","destino":"Fortaleza/CE","km":600.0,"faixa":"401-800","valor_frete":1350.0,"moeda":"BRL","prazo_dias":12,"tolerancia_prazo_percentual":0.5,"tolerancia_prazo_dias":6,"prazo_limite_com_tolerancia_dias":18,"origem_preco":"aprovado_logistica","aprovacao_logistica":{"aprovador":"Adelson (Logística)","justificativa":"Rota nova aprovada pela logística (Adelson/roteirizador da região)."},"condicoes_gerais":"Termos e Condições Gerais de Prestação de Serviços de Transporte de Veículo (VIP Gestão e Logística S.A., cláusulas 1.1 a 1.9)","condicoes_especificas":"Veículo, valor do frete, prazo, endereço de origem e destino enviados por WhatsApp junto com o Termo (cláusula 2.1).","forma_aceite":"Cliente responde \"De Acordo\" na conversa de WhatsApp (cláusula 2.2).","aceite_texto":"De Acordo","pagamento":"Antecipado, valor integral, Pix ou boleto gerados na Carteira VIP (cláusula 3.1; sem pagamento não envia para programação).","cancelamento":"Cl. 1.4/1.5/1.6: antes do pagamento sem ônus; após, 15% se sem remoção ou custos reais limitados a 2x; reembolso em até 10 dias úteis; força maior/culpa da VIP = devolução integral.","foro":"São Luís/MA (cláusula 4.1)."},"observacao":"Aceite registrado no RD; pagamento identificado; lançamento concluído."},"carteira":{"id":"CART-DL-2007","tipo":"cobranca_frete_delivery","solicitacao_id":"DL-2007","cliente":"Teresina Representações","valor":1350.0,"moeda":"BRL","forma":"pix","canal":"Carteira VIP","status":"pago","status_cor":"verde","data_geracao":"2026-12-17","data_pagamento":"2026-12-05","pix_cancelavel":false,"pode_excluir":false,"enviado_programacao":true,"idempotencia_chave":"carteira:DL-2007","observacao":"Pago (verde)."},"programacao":{"id":"PRG-DL-2007","solicitacao_id":"DL-2007","status":"entregue","enviado_para_programacao":true,"controlado_por":"Consultor/analista (controle dos envios)","agendamento":"Pátio conforme edital do órgão público","documentos":["documentos de agendamento conforme o edital"],"observacao_documentos":"Documentos variam conforme o edital.","prazo_dias":12,"prazo_unidade":"dias (confirmar se corridos ou úteis)","tolerancia_prazo_dias":6,"data_base":"2026-12-05","prazo_limite_entrega":"2026-12-17","prazo_limite_com_tolerancia":"2026-12-23","data_entrega":"2026-12-12","dentro_do_prazo":true,"dentro_da_tolerancia":true,"clausulas_prazo":"1.3 (termo inicial = pagamento ou liberação do bem, o que ocorrer por último), 1.3.1 (tolerância de até 50%), 1.3.2 (AM/RO/multimodal até 60 dias úteis), 1.3.3 (rotas de difícil acesso dependem do fechamento da carga)."},"finalizacao":{"id":"FIN-DL-2007","solicitacao_id":"DL-2007","status":"finalizado","consultor_responsavel":"Consultor VIP (simulado)","termo_vistoria":"conferido_no_recebimento","comprovante":"ok","data_entrega":"2026-12-12","pendencias":[],"codigos_pendencia":[],"observacao":"Finalização do Delivery pelo consultor."},"cancelamento":null,"reembolso":null,"nota_fiscal":null,"nao_venda":null,"custo_proprio":{"id":"CUS-DL-2007","tipo":"custo_frota_propria","solicitacao_id":"DL-2007","valor":830.0,"moeda":"BRL","status":"apropriado","origem":"Frota própria (hoje não há prestador terceiro)","data_apropriacao":"2026-12-05"}},{"id":"DL-2008","lote":"L-2026-3008","cliente":"Paraná Automóveis","contato":"Aline","origem":"São Paulo","uf_origem":"SP","destino":"Curitiba","uf_destino":"PR","servico":"padrao","status_lote":"pendente","tipo_destinatario":"particular","intermediacao_carbuy":null,"aceite":"aceito","forma_pagamento":"boleto","status_pagamento":"pendente","data_pagamento":null,"status_entrega":null,"comprovante":null,"data_entrega":null,"km_estimado":null,"valor_manual_sugerido":null,"prazo_manual_sugerido":null,"status":"aguardando_lote","motivo":"Delivery bloqueado até o pagamento do lote (comprovante -> financeiro -> em até 2h no sistema -> liberação após compensação).","aprovador":null,"risco":45,"ocorrencias":[{"codigo":"LOTE_NAO_PAGO","descricao":"Lote ainda não está pago/liberado para o Delivery.","severidade":"bloqueio","impacto_risco":40,"requer_humano":false,"recomendacao":"Cliente envia comprovante do lote -> financeiro identifica -> em até 2h sobe em sistema -> liberar o Delivery após a compensação."},{"codigo":"PAGAMENTO_PENDENTE","descricao":"Cobrança gerada na Carteira VIP aguardando pagamento.","severidade":"alerta","impacto_risco":5,"requer_humano":false,"recomendacao":"Status Pendente (amarelo): pode cancelar o Pix ou excluir a cobrança; sem pagamento não envia para a programação."}],"calculo":{"frete_tabela":1120.0,"frete_cliente":1120.0,"servico":"padrao","km":410.0,"faixa":"401-800","prazo_dias":15,"multiplicador_servico":1.0,"valor_moto":728.0,"custo_frota":700.0,"margem_prevista":420.0,"origem_preco":"tabela","detalhe":{"rota":"São Paulo - Curitiba","tipo_frota":"PROPRIO","padrao_tabela":1120.0,"rapido_tabela":1232.0,"express_tabela":1400.0}},"frete_cliente":1120.0,"custo_frota":700.0,"margem_prevista":420.0,"proposta":null,"carteira":null,"programacao":null,"finalizacao":null,"cancelamento":null,"reembolso":null,"nota_fiscal":null,"nao_venda":null,"custo_proprio":null},{"id":"DL-2009","lote":"L-2026-3009","cliente":"Minas Frotas Ltda","contato":"Felipe","origem":"São Paulo","uf_origem":"SP","destino":"Belo Horizonte","uf_destino":"MG","servico":"padrao","status_lote":"pago","tipo_destinatario":"particular","intermediacao_carbuy":null,"aceite":"aceito","forma_pagamento":"pix","status_pagamento":"pago","data_pagamento":"2026-12-09","status_entrega":"em_transito","comprovante":null,"data_entrega":null,"km_estimado":null,"valor_manual_sugerido":null,"prazo_manual_sugerido":null,"status":"em_transito","motivo":"Pagamento confirmado, programação enviada e veículo em trânsito.","aprovador":null,"risco":0,"ocorrencias":[],"calculo":{"frete_tabela":1240.0,"frete_cliente":1240.0,"servico":"padrao","km":590.0,"faixa":"401-800","prazo_dias":15,"multiplicador_servico":1.0,"valor_moto":806.0,"custo_frota":780.0,"margem_prevista":460.0,"origem_preco":"tabela","detalhe":{"rota":"São Paulo - Belo Horizonte","tipo_frota":"PROPRIO","padrao_tabela":1240.0,"rapido_tabela":1364.0,"express_tabela":1550.0}},"frete_cliente":1240.0,"custo_frota":780.0,"margem_prevista":460.0,"proposta":{"id":"PROP-DL-2009","solicitacao_id":"DL-2009","lote":"L-2026-3009","cliente":"Minas Frotas Ltda","rd_etapa":"lancamento","status":"aceita","status_contrato":"aceito","aceite":"aceito","aceite_texto":"De Acordo","contrato":{"id":"CT-DL-2009","solicitacao_id":"DL-2009","lote":"L-2026-3009","cliente":"Minas Frotas Ltda","servico":"padrao","origem":"São Paulo/SP","destino":"Belo Horizonte/MG","km":590.0,"faixa":"401-800","valor_frete":1240.0,"moeda":"BRL","prazo_dias":15,"tolerancia_prazo_percentual":0.5,"tolerancia_prazo_dias":8,"prazo_limite_com_tolerancia_dias":23,"origem_preco":"tabela","aprovacao_logistica":null,"condicoes_gerais":"Termos e Condições Gerais de Prestação de Serviços de Transporte de Veículo (VIP Gestão e Logística S.A., cláusulas 1.1 a 1.9)","condicoes_especificas":"Veículo, valor do frete, prazo, endereço de origem e destino enviados por WhatsApp junto com o Termo (cláusula 2.1).","forma_aceite":"Cliente responde \"De Acordo\" na conversa de WhatsApp (cláusula 2.2).","aceite_texto":"De Acordo","pagamento":"Antecipado, valor integral, Pix ou boleto gerados na Carteira VIP (cláusula 3.1; sem pagamento não envia para programação).","cancelamento":"Cl. 1.4/1.5/1.6: antes do pagamento sem ônus; após, 15% se sem remoção ou custos reais limitados a 2x; reembolso em até 10 dias úteis; força maior/culpa da VIP = devolução integral.","foro":"São Luís/MA (cláusula 4.1)."},"observacao":"Aceite registrado no RD; pagamento identificado; lançamento concluído."},"carteira":{"id":"CART-DL-2009","tipo":"cobranca_frete_delivery","solicitacao_id":"DL-2009","cliente":"Minas Frotas Ltda","valor":1240.0,"moeda":"BRL","forma":"pix","canal":"Carteira VIP","status":"pago","status_cor":"verde","data_geracao":"2026-12-17","data_pagamento":"2026-12-09","pix_cancelavel":false,"pode_excluir":false,"enviado_programacao":true,"idempotencia_chave":"carteira:DL-2009","observacao":"Pago (verde)."},"programacao":{"id":"PRG-DL-2009","solicitacao_id":"DL-2009","status":"em_transito","enviado_para_programacao":true,"controlado_por":"Consultor/analista (controle dos envios)","agendamento":"Pátio de origem","documentos":["Termo de Vistoria na coleta"],"observacao_documentos":"Termo de Vistoria emitido pela VIP na coleta.","prazo_dias":15,"prazo_unidade":"dias (confirmar se corridos ou úteis)","tolerancia_prazo_dias":8,"data_base":"2026-12-09","prazo_limite_entrega":"2026-12-24","prazo_limite_com_tolerancia":"2027-01-01","data_entrega":null,"dentro_do_prazo":null,"dentro_da_tolerancia":null,"clausulas_prazo":"1.3 (termo inicial = pagamento ou liberação do bem, o que ocorrer por último), 1.3.1 (tolerância de até 50%), 1.3.2 (AM/RO/multimodal até 60 dias úteis), 1.3.3 (rotas de difícil acesso dependem do fechamento da carga)."},"finalizacao":null,"cancelamento":null,"reembolso":null,"nota_fiscal":null,"nao_venda":null,"custo_proprio":{"id":"CUS-DL-2009","tipo":"custo_frota_propria","solicitacao_id":"DL-2009","valor":780.0,"moeda":"BRL","status":"apropriado","origem":"Frota própria (hoje não há prestador terceiro)","data_apropriacao":"2026-12-09"}},{"id":"DL-2010","lote":"L-2026-3010","cliente":"Vale Veículos Usados","contato":"Juliana","origem":"Belo Horizonte","uf_origem":"MG","destino":"Governador Valadares","uf_destino":"MG","servico":"padrao","status_lote":"pago","tipo_destinatario":"particular","intermediacao_carbuy":null,"aceite":"aceito","forma_pagamento":"pix","status_pagamento":"pendente","data_pagamento":null,"status_entrega":null,"comprovante":null,"data_entrega":null,"km_estimado":null,"valor_manual_sugerido":null,"prazo_manual_sugerido":null,"status":"cancelado_sem_onus","motivo":"Cancelamento solicitado antes do pagamento: sem taxa e sem reembolso.","aprovador":null,"risco":0,"ocorrencias":[{"codigo":"CANCELAMENTO_SOLICITADO","descricao":"Cliente solicitou cancelamento do serviço.","severidade":"info","impacto_risco":0,"requer_humano":false,"recomendacao":"Aplicar cláusulas 1.4/1.5/1.6: antes do pagamento sem ônus; após, 15% sem remoção ou custos reais limitados a 2x; reembolso em até 10 dias úteis; força maior/culpa da VIP = devolução integral."}],"calculo":{"frete_tabela":700.0,"frete_cliente":700.0,"servico":"padrao","km":310.0,"faixa":"251-400","prazo_dias":10,"multiplicador_servico":1.0,"valor_moto":455.0,"custo_frota":440.0,"margem_prevista":260.0,"origem_preco":"tabela","detalhe":{"rota":"Belo Horizonte - Governador Valadares","tipo_frota":"PROPRIO","padrao_tabela":700.0,"rapido_tabela":770.0,"express_tabela":875.0}},"frete_cliente":700.0,"custo_frota":440.0,"margem_prevista":260.0,"proposta":{"id":"PROP-DL-2010","solicitacao_id":"DL-2010","lote":"L-2026-3010","cliente":"Vale Veículos Usados","rd_etapa":"pagamento","status":"aceita","status_contrato":"aceito","aceite":"aceito","aceite_texto":"De Acordo","contrato":{"id":"CT-DL-2010","solicitacao_id":"DL-2010","lote":"L-2026-3010","cliente":"Vale Veículos Usados","servico":"padrao","origem":"Belo Horizonte/MG","destino":"Governador Valadares/MG","km":310.0,"faixa":"251-400","valor_frete":700.0,"moeda":"BRL","prazo_dias":10,"tolerancia_prazo_percentual":0.5,"tolerancia_prazo_dias":5,"prazo_limite_com_tolerancia_dias":15,"origem_preco":"tabela","aprovacao_logistica":null,"condicoes_gerais":"Termos e Condições Gerais de Prestação de Serviços de Transporte de Veículo (VIP Gestão e Logística S.A., cláusulas 1.1 a 1.9)","condicoes_especificas":"Veículo, valor do frete, prazo, endereço de origem e destino enviados por WhatsApp junto com o Termo (cláusula 2.1).","forma_aceite":"Cliente responde \"De Acordo\" na conversa de WhatsApp (cláusula 2.2).","aceite_texto":"De Acordo","pagamento":"Antecipado, valor integral, Pix ou boleto gerados na Carteira VIP (cláusula 3.1; sem pagamento não envia para programação).","cancelamento":"Cl. 1.4/1.5/1.6: antes do pagamento sem ônus; após, 15% se sem remoção ou custos reais limitados a 2x; reembolso em até 10 dias úteis; força maior/culpa da VIP = devolução integral.","foro":"São Luís/MA (cláusula 4.1)."},"observacao":"Aceite registrado; aguardando pagamento na Carteira VIP."},"carteira":{"id":"CART-DL-2010","tipo":"cobranca_frete_delivery","solicitacao_id":"DL-2010","cliente":"Vale Veículos Usados","valor":700.0,"moeda":"BRL","forma":"pix","canal":"Carteira VIP","status":"cancelado","status_cor":"cinza","data_geracao":"2026-12-17","data_pagamento":null,"pix_cancelavel":false,"pode_excluir":false,"enviado_programacao":false,"idempotencia_chave":"carteira:DL-2010","observacao":"Cancelamento antes do pagamento: Pix cancelado / cobrança excluída sem ônus (cláusula 1.4.1)."},"programacao":null,"finalizacao":null,"cancelamento":{"base":"cancelamento_antes_do_pagamento","taxa":0.0,"reembolso":0.0,"credito_contratada":0.0,"valor_pago":0.0,"prazo_reembolso_dias_uteis":0,"detalhe":{"clausula":"1.4.1","observacao":"Cancelado antes do pagamento: sem taxa e sem reembolso; Pix/cobrança cancelados."}},"reembolso":{"id":"REB-DL-2010","tipo":"cancelamento_delivery","solicitacao_id":"DL-2010","cliente":"Vale Veículos Usados","base":"cancelamento_antes_do_pagamento","valor_pago":0.0,"taxa":0.0,"reembolso":0.0,"credito_contratada":0.0,"prazo_reembolso_dias_uteis":0,"status":"sem_valores","data_calculo":"2026-12-17","detalhe":{"clausula":"1.4.1","observacao":"Cancelado antes do pagamento: sem taxa e sem reembolso; Pix/cobrança cancelados."}},"nota_fiscal":null,"nao_venda":null,"custo_proprio":null},{"id":"DL-2011","lote":"L-2026-3011","cliente":"Paraíba Comércio de Carros","contato":"Carlos","origem":"Recife","uf_origem":"PE","destino":"João Pessoa","uf_destino":"PB","servico":"padrao","status_lote":"pago","tipo_destinatario":"particular","intermediacao_carbuy":null,"aceite":"aceito","forma_pagamento":"boleto","status_pagamento":"pago","data_pagamento":"2026-12-04","status_entrega":null,"comprovante":null,"data_entrega":null,"km_estimado":null,"valor_manual_sugerido":null,"prazo_manual_sugerido":null,"status":"cancelado_com_taxa","motivo":"Cancelamento após o pagamento: taxa de 15% sobre o valor do transporte.","aprovador":null,"risco":0,"ocorrencias":[{"codigo":"CANCELAMENTO_SOLICITADO","descricao":"Cliente solicitou cancelamento do serviço.","severidade":"info","impacto_risco":0,"requer_humano":false,"recomendacao":"Aplicar cláusulas 1.4/1.5/1.6: antes do pagamento sem ônus; após, 15% sem remoção ou custos reais limitados a 2x; reembolso em até 10 dias úteis; força maior/culpa da VIP = devolução integral."}],"calculo":{"frete_tabela":430.0,"frete_cliente":430.0,"servico":"padrao","km":120.0,"faixa":"101-150","prazo_dias":5,"multiplicador_servico":1.0,"valor_moto":279.5,"custo_frota":270.0,"margem_prevista":160.0,"origem_preco":"tabela","detalhe":{"rota":"Recife - João Pessoa","tipo_frota":"PROPRIO","padrao_tabela":430.0,"rapido_tabela":473.0,"express_tabela":537.5}},"frete_cliente":430.0,"custo_frota":270.0,"margem_prevista":160.0,"proposta":{"id":"PROP-DL-2011","solicitacao_id":"DL-2011","lote":"L-2026-3011","cliente":"Paraíba Comércio de Carros","rd_etapa":"lancamento","status":"aceita","status_contrato":"aceito","aceite":"aceito","aceite_texto":"De Acordo","contrato":{"id":"CT-DL-2011","solicitacao_id":"DL-2011","lote":"L-2026-3011","cliente":"Paraíba Comércio de Carros","servico":"padrao","origem":"Recife/PE","destino":"João Pessoa/PB","km":120.0,"faixa":"101-150","valor_frete":430.0,"moeda":"BRL","prazo_dias":5,"tolerancia_prazo_percentual":0.5,"tolerancia_prazo_dias":3,"prazo_limite_com_tolerancia_dias":8,"origem_preco":"tabela","aprovacao_logistica":null,"condicoes_gerais":"Termos e Condições Gerais de Prestação de Serviços de Transporte de Veículo (VIP Gestão e Logística S.A., cláusulas 1.1 a 1.9)","condicoes_especificas":"Veículo, valor do frete, prazo, endereço de origem e destino enviados por WhatsApp junto com o Termo (cláusula 2.1).","forma_aceite":"Cliente responde \"De Acordo\" na conversa de WhatsApp (cláusula 2.2).","aceite_texto":"De Acordo","pagamento":"Antecipado, valor integral, Pix ou boleto gerados na Carteira VIP (cláusula 3.1; sem pagamento não envia para programação).","cancelamento":"Cl. 1.4/1.5/1.6: antes do pagamento sem ônus; após, 15% se sem remoção ou custos reais limitados a 2x; reembolso em até 10 dias úteis; força maior/culpa da VIP = devolução integral.","foro":"São Luís/MA (cláusula 4.1)."},"observacao":"Aceite registrado no RD; pagamento identificado; lançamento concluído."},"carteira":{"id":"CART-DL-2011","tipo":"cobranca_frete_delivery","solicitacao_id":"DL-2011","cliente":"Paraíba Comércio de Carros","valor":430.0,"moeda":"BRL","forma":"boleto","canal":"Carteira VIP","status":"pago","status_cor":"verde","data_geracao":"2026-12-17","data_pagamento":"2026-12-04","pix_cancelavel":false,"pode_excluir":false,"enviado_programacao":false,"idempotencia_chave":"carteira:DL-2011","observacao":"Pago (verde)."},"programacao":null,"finalizacao":null,"cancelamento":{"base":"percentual_15","taxa":64.5,"reembolso":365.5,"credito_contratada":0.0,"valor_pago":430.0,"prazo_reembolso_dias_uteis":10,"detalhe":{"clausula":"1.5.a","percentual":0.15,"observacao":"Veículo ainda no local de origem, sem início de remoção física."}},"reembolso":{"id":"REB-DL-2011","tipo":"cancelamento_delivery","solicitacao_id":"DL-2011","cliente":"Paraíba Comércio de Carros","base":"percentual_15","valor_pago":430.0,"taxa":64.5,"reembolso":365.5,"credito_contratada":0.0,"prazo_reembolso_dias_uteis":10,"status":"a_reembolsar","data_calculo":"2026-12-17","detalhe":{"clausula":"1.5.a","percentual":0.15,"observacao":"Veículo ainda no local de origem, sem início de remoção física."}},"nota_fiscal":null,"nao_venda":null,"custo_proprio":null},{"id":"DL-2012","lote":"L-2026-3012","cliente":"Carajás Veículos","contato":"Larissa","origem":"Marabá","uf_origem":"PA","destino":"Belém","uf_destino":"PA","servico":"padrao","status_lote":"pago","tipo_destinatario":"particular","intermediacao_carbuy":null,"aceite":"aceito","forma_pagamento":"pix","status_pagamento":"pago","data_pagamento":"2026-12-05","status_entrega":null,"comprovante":null,"data_entrega":null,"km_estimado":null,"valor_manual_sugerido":null,"prazo_manual_sugerido":null,"status":"cancelado_com_taxa","motivo":"Cancelamento após o pagamento: custos reais de remoção/retorno, limitados a 2x o valor do serviço.","aprovador":null,"risco":0,"ocorrencias":[{"codigo":"CANCELAMENTO_SOLICITADO","descricao":"Cliente solicitou cancelamento do serviço.","severidade":"info","impacto_risco":0,"requer_humano":false,"recomendacao":"Aplicar cláusulas 1.4/1.5/1.6: antes do pagamento sem ônus; após, 15% sem remoção ou custos reais limitados a 2x; reembolso em até 10 dias úteis; força maior/culpa da VIP = devolução integral."}],"calculo":{"frete_tabela":1020.0,"frete_cliente":1020.0,"servico":"padrao","km":560.0,"faixa":"401-800","prazo_dias":15,"multiplicador_servico":1.0,"valor_moto":663.0,"custo_frota":640.0,"margem_prevista":380.0,"origem_preco":"tabela","detalhe":{"rota":"Marabá - Belém","tipo_frota":"PROPRIO","padrao_tabela":1020.0,"rapido_tabela":1122.0,"express_tabela":1275.0}},"frete_cliente":1020.0,"custo_frota":640.0,"margem_prevista":380.0,"proposta":{"id":"PROP-DL-2012","solicitacao_id":"DL-2012","lote":"L-2026-3012","cliente":"Carajás Veículos","rd_etapa":"lancamento","status":"aceita","status_contrato":"aceito","aceite":"aceito","aceite_texto":"De Acordo","contrato":{"id":"CT-DL-2012","solicitacao_id":"DL-2012","lote":"L-2026-3012","cliente":"Carajás Veículos","servico":"padrao","origem":"Marabá/PA","destino":"Belém/PA","km":560.0,"faixa":"401-800","valor_frete":1020.0,"moeda":"BRL","prazo_dias":15,"tolerancia_prazo_percentual":0.5,"tolerancia_prazo_dias":8,"prazo_limite_com_tolerancia_dias":23,"origem_preco":"tabela","aprovacao_logistica":null,"condicoes_gerais":"Termos e Condições Gerais de Prestação de Serviços de Transporte de Veículo (VIP Gestão e Logística S.A., cláusulas 1.1 a 1.9)","condicoes_especificas":"Veículo, valor do frete, prazo, endereço de origem e destino enviados por WhatsApp junto com o Termo (cláusula 2.1).","forma_aceite":"Cliente responde \"De Acordo\" na conversa de WhatsApp (cláusula 2.2).","aceite_texto":"De Acordo","pagamento":"Antecipado, valor integral, Pix ou boleto gerados na Carteira VIP (cláusula 3.1; sem pagamento não envia para programação).","cancelamento":"Cl. 1.4/1.5/1.6: antes do pagamento sem ônus; após, 15% se sem remoção ou custos reais limitados a 2x; reembolso em até 10 dias úteis; força maior/culpa da VIP = devolução integral.","foro":"São Luís/MA (cláusula 4.1)."},"observacao":"Aceite registrado no RD; pagamento identificado; lançamento concluído."},"carteira":{"id":"CART-DL-2012","tipo":"cobranca_frete_delivery","solicitacao_id":"DL-2012","cliente":"Carajás Veículos","valor":1020.0,"moeda":"BRL","forma":"pix","canal":"Carteira VIP","status":"pago","status_cor":"verde","data_geracao":"2026-12-17","data_pagamento":"2026-12-05","pix_cancelavel":false,"pode_excluir":false,"enviado_programacao":false,"idempotencia_chave":"carteira:DL-2012","observacao":"Pago (verde)."},"programacao":null,"finalizacao":null,"cancelamento":{"base":"custos_remocao_teto_2x","taxa":2040.0,"reembolso":0.0,"credito_contratada":1020.0,"valor_pago":1020.0,"prazo_reembolso_dias_uteis":0,"detalhe":{"clausula":"1.5.b / 1.5.1 / 1.5.4","custos_remocao":2400.0,"teto_2x":2040.0,"teto_aplicado":true}},"reembolso":{"id":"REB-DL-2012","tipo":"cancelamento_delivery","solicitacao_id":"DL-2012","cliente":"Carajás Veículos","base":"custos_remocao_teto_2x","valor_pago":1020.0,"taxa":2040.0,"reembolso":0.0,"credito_contratada":1020.0,"prazo_reembolso_dias_uteis":0,"status":"credito_a_cobrar","data_calculo":"2026-12-17","detalhe":{"clausula":"1.5.b / 1.5.1 / 1.5.4","custos_remocao":2400.0,"teto_2x":2040.0,"teto_aplicado":true}},"nota_fiscal":null,"nao_venda":null,"custo_proprio":null},{"id":"DL-2013","lote":"L-2026-3013","cliente":"Piauí Motors","contato":"Eduardo","origem":"Teresina","uf_origem":"PI","destino":"Parnaíba","uf_destino":"PI","servico":"padrao","status_lote":"pago","tipo_destinatario":"particular","intermediacao_carbuy":null,"aceite":"aceito","forma_pagamento":"boleto","status_pagamento":"pago","data_pagamento":"2026-12-06","status_entrega":null,"comprovante":null,"data_entrega":null,"km_estimado":null,"valor_manual_sugerido":null,"prazo_manual_sugerido":null,"status":"cancelado_reembolso_integral","motivo":"Devolução integral sem taxa (força maior ou culpa exclusiva da VIP/Contratada).","aprovador":null,"risco":0,"ocorrencias":[{"codigo":"CANCELAMENTO_SOLICITADO","descricao":"Cliente solicitou cancelamento do serviço.","severidade":"info","impacto_risco":0,"requer_humano":false,"recomendacao":"Aplicar cláusulas 1.4/1.5/1.6: antes do pagamento sem ônus; após, 15% sem remoção ou custos reais limitados a 2x; reembolso em até 10 dias úteis; força maior/culpa da VIP = devolução integral."}],"calculo":{"frete_tabela":640.0,"frete_cliente":640.0,"servico":"padrao","km":330.0,"faixa":"251-400","prazo_dias":10,"multiplicador_servico":1.0,"valor_moto":416.0,"custo_frota":400.0,"margem_prevista":240.0,"origem_preco":"tabela","detalhe":{"rota":"Teresina - Parnaíba","tipo_frota":"PROPRIO","padrao_tabela":640.0,"rapido_tabela":704.0,"express_tabela":800.0}},"frete_cliente":640.0,"custo_frota":400.0,"margem_prevista":240.0,"proposta":{"id":"PROP-DL-2013","solicitacao_id":"DL-2013","lote":"L-2026-3013","cliente":"Piauí Motors","rd_etapa":"lancamento","status":"aceita","status_contrato":"aceito","aceite":"aceito","aceite_texto":"De Acordo","contrato":{"id":"CT-DL-2013","solicitacao_id":"DL-2013","lote":"L-2026-3013","cliente":"Piauí Motors","servico":"padrao","origem":"Teresina/PI","destino":"Parnaíba/PI","km":330.0,"faixa":"251-400","valor_frete":640.0,"moeda":"BRL","prazo_dias":10,"tolerancia_prazo_percentual":0.5,"tolerancia_prazo_dias":5,"prazo_limite_com_tolerancia_dias":15,"origem_preco":"tabela","aprovacao_logistica":null,"condicoes_gerais":"Termos e Condições Gerais de Prestação de Serviços de Transporte de Veículo (VIP Gestão e Logística S.A., cláusulas 1.1 a 1.9)","condicoes_especificas":"Veículo, valor do frete, prazo, endereço de origem e destino enviados por WhatsApp junto com o Termo (cláusula 2.1).","forma_aceite":"Cliente responde \"De Acordo\" na conversa de WhatsApp (cláusula 2.2).","aceite_texto":"De Acordo","pagamento":"Antecipado, valor integral, Pix ou boleto gerados na Carteira VIP (cláusula 3.1; sem pagamento não envia para programação).","cancelamento":"Cl. 1.4/1.5/1.6: antes do pagamento sem ônus; após, 15% se sem remoção ou custos reais limitados a 2x; reembolso em até 10 dias úteis; força maior/culpa da VIP = devolução integral.","foro":"São Luís/MA (cláusula 4.1)."},"observacao":"Aceite registrado no RD; pagamento identificado; lançamento concluído."},"carteira":{"id":"CART-DL-2013","tipo":"cobranca_frete_delivery","solicitacao_id":"DL-2013","cliente":"Piauí Motors","valor":640.0,"moeda":"BRL","forma":"boleto","canal":"Carteira VIP","status":"pago","status_cor":"verde","data_geracao":"2026-12-17","data_pagamento":"2026-12-06","pix_cancelavel":false,"pode_excluir":false,"enviado_programacao":false,"idempotencia_chave":"carteira:DL-2013","observacao":"Pago (verde)."},"programacao":null,"finalizacao":null,"cancelamento":{"base":"reembolso_integral","taxa":0.0,"reembolso":640.0,"credito_contratada":0.0,"valor_pago":640.0,"prazo_reembolso_dias_uteis":10,"detalhe":{"clausula":"1.5.6","motivo":"forca_maior","observacao":"Devolução integral sem taxa de cancelamento."}},"reembolso":{"id":"REB-DL-2013","tipo":"cancelamento_delivery","solicitacao_id":"DL-2013","cliente":"Piauí Motors","base":"reembolso_integral","valor_pago":640.0,"taxa":0.0,"reembolso":640.0,"credito_contratada":0.0,"prazo_reembolso_dias_uteis":10,"status":"a_reembolsar","data_calculo":"2026-12-17","detalhe":{"clausula":"1.5.6","motivo":"forca_maior","observacao":"Devolução integral sem taxa de cancelamento."}},"nota_fiscal":null,"nao_venda":null,"custo_proprio":null},{"id":"DL-2014","lote":"L-2026-3014","cliente":"Centro-Oeste Veículos","contato":"Vanessa","origem":"Goiânia","uf_origem":"GO","destino":"Brasília","uf_destino":"DF","servico":"padrao","status_lote":"pago","tipo_destinatario":"banco_seguradora","intermediacao_carbuy":true,"aceite":"aceito","forma_pagamento":"boleto","status_pagamento":"pago","data_pagamento":"2026-12-07","status_entrega":"entregue","comprovante":"ok","data_entrega":"2026-12-11","km_estimado":null,"valor_manual_sugerido":null,"prazo_manual_sugerido":null,"status":"finalizado_com_pendencia","motivo":"Entrega concluída, finalização com pendência: NF do prestador (R$ 690.00) maior que o valor lançado no Placcar (R$ 560.00).","aprovador":null,"risco":20,"ocorrencias":[{"codigo":"NOTA_INTERMEDIACAO_CARBUY","descricao":"Banco/seguradora exige nota de venda ou nota de intermediação (CARBUY).","severidade":"info","impacto_risco":0,"requer_humano":false,"recomendacao":"Anexar a nota de intermediação CARBUY ao agendamento."},{"codigo":"NF_DIVERGENTE_PLACCAR","descricao":"NF do prestador (R$ 690.00) maior que o valor lançado no Placcar (R$ 560.00).","severidade":"alerta","impacto_risco":20,"requer_humano":true,"recomendacao":"Analisar 1 a 1 os valores de tabela x NF x Placcar até corrigir; o Gestor encaminha a NF ao financeiro e o pagamento é feito todo dia 10 após a entrega dos lotes."}],"calculo":{"frete_tabela":560.0,"frete_cliente":560.0,"servico":"padrao","km":210.0,"faixa":"201-250","prazo_dias":7,"multiplicador_servico":1.0,"valor_moto":364.0,"custo_frota":350.0,"margem_prevista":210.0,"origem_preco":"tabela","detalhe":{"rota":"Goiânia - Brasília","tipo_frota":"PROPRIO","padrao_tabela":560.0,"rapido_tabela":616.0,"express_tabela":700.0}},"frete_cliente":560.0,"custo_frota":350.0,"margem_prevista":210.0,"proposta":{"id":"PROP-DL-2014","solicitacao_id":"DL-2014","lote":"L-2026-3014","cliente":"Centro-Oeste Veículos","rd_etapa":"lancamento","status":"aceita","status_contrato":"aceito","aceite":"aceito","aceite_texto":"De Acordo","contrato":{"id":"CT-DL-2014","solicitacao_id":"DL-2014","lote":"L-2026-3014","cliente":"Centro-Oeste Veículos","servico":"padrao","origem":"Goiânia/GO","destino":"Brasília/DF","km":210.0,"faixa":"201-250","valor_frete":560.0,"moeda":"BRL","prazo_dias":7,"tolerancia_prazo_percentual":0.5,"tolerancia_prazo_dias":4,"prazo_limite_com_tolerancia_dias":11,"origem_preco":"tabela","aprovacao_logistica":null,"condicoes_gerais":"Termos e Condições Gerais de Prestação de Serviços de Transporte de Veículo (VIP Gestão e Logística S.A., cláusulas 1.1 a 1.9)","condicoes_especificas":"Veículo, valor do frete, prazo, endereço de origem e destino enviados por WhatsApp junto com o Termo (cláusula 2.1).","forma_aceite":"Cliente responde \"De Acordo\" na conversa de WhatsApp (cláusula 2.2).","aceite_texto":"De Acordo","pagamento":"Antecipado, valor integral, Pix ou boleto gerados na Carteira VIP (cláusula 3.1; sem pagamento não envia para programação).","cancelamento":"Cl. 1.4/1.5/1.6: antes do pagamento sem ônus; após, 15% se sem remoção ou custos reais limitados a 2x; reembolso em até 10 dias úteis; força maior/culpa da VIP = devolução integral.","foro":"São Luís/MA (cláusula 4.1)."},"observacao":"Aceite registrado no RD; pagamento identificado; lançamento concluído."},"carteira":{"id":"CART-DL-2014","tipo":"cobranca_frete_delivery","solicitacao_id":"DL-2014","cliente":"Centro-Oeste Veículos","valor":560.0,"moeda":"BRL","forma":"boleto","canal":"Carteira VIP","status":"pago","status_cor":"verde","data_geracao":"2026-12-17","data_pagamento":"2026-12-07","pix_cancelavel":false,"pode_excluir":false,"enviado_programacao":true,"idempotencia_chave":"carteira:DL-2014","observacao":"Pago (verde)."},"programacao":{"id":"PRG-DL-2014","solicitacao_id":"DL-2014","status":"entregue","enviado_para_programacao":true,"controlado_por":"Consultor/analista (controle dos envios)","agendamento":"Pátio de origem (banco/seguradora — CARBUY)","documentos":["nota de intermediação CARBUY"],"observacao_documentos":"Banco/seguradora exige nota de venda ou nota de intermediação.","prazo_dias":7,"prazo_unidade":"dias (confirmar se corridos ou úteis)","tolerancia_prazo_dias":4,"data_base":"2026-12-07","prazo_limite_entrega":"2026-12-14","prazo_limite_com_tolerancia":"2026-12-18","data_entrega":"2026-12-11","dentro_do_prazo":true,"dentro_da_tolerancia":true,"clausulas_prazo":"1.3 (termo inicial = pagamento ou liberação do bem, o que ocorrer por último), 1.3.1 (tolerância de até 50%), 1.3.2 (AM/RO/multimodal até 60 dias úteis), 1.3.3 (rotas de difícil acesso dependem do fechamento da carga)."},"finalizacao":{"id":"FIN-DL-2014","solicitacao_id":"DL-2014","status":"pendente","consultor_responsavel":"Consultor VIP (simulado)","termo_vistoria":"conferido_no_recebimento","comprovante":"ok","data_entrega":"2026-12-11","pendencias":["NF do prestador (R$ 690.00) maior que o valor lançado no Placcar (R$ 560.00)."],"codigos_pendencia":["NF_DIVERGENTE_PLACCAR"],"observacao":"Finalização do Delivery pelo consultor."},"cancelamento":null,"reembolso":null,"nota_fiscal":{"id":"NF-DL-2014","tipo":"nota_prestador","solicitacao_id":"DL-2014","prestador":"Prestador (cenário legado de terceiro — hoje só frota própria)","valor_nota":690.0,"valor_lancado_placcar":560.0,"divergencia":130.0,"status":"em_analise_1_a_1","regra":"Gestor encaminha a NF ao financeiro; pagamento todo dia 10 de cada mês, após a entrega dos lotes.","observacao":"NF maior que o valor lançado no Placcar: analisar 1 a 1 pelos valores de tabela até corrigir o valor."},"nao_venda":null,"custo_proprio":{"id":"CUS-DL-2014","tipo":"custo_frota_propria","solicitacao_id":"DL-2014","valor":350.0,"moeda":"BRL","status":"apropriado","origem":"Frota própria (hoje não há prestador terceiro)","data_apropriacao":"2026-12-07"}},{"id":"DL-2015","lote":"L-2026-3015","cliente":"Serra Gaúcha Seminovos","contato":"Gustavo","origem":"Porto Alegre","uf_origem":"RS","destino":"Caxias do Sul","uf_destino":"RS","servico":"padrao","status_lote":"pago","tipo_destinatario":"particular","intermediacao_carbuy":null,"aceite":"aceito","forma_pagamento":"pix","status_pagamento":"pago","data_pagamento":"2026-12-08","status_entrega":"entregue","comprovante":"ilegivel","data_entrega":"2026-12-12","km_estimado":null,"valor_manual_sugerido":null,"prazo_manual_sugerido":null,"status":"finalizado_com_pendencia","motivo":"Entrega concluída, finalização com pendência: Comprovante de entrega ilegível.","aprovador":null,"risco":25,"ocorrencias":[{"codigo":"COMPROVANTE_ILEGIVEL","descricao":"Comprovante de entrega ilegível.","severidade":"alerta","impacto_risco":25,"requer_humano":true,"recomendacao":"Pedir reenvio do comprovante legível antes de finalizar o fechamento."}],"calculo":{"frete_tabela":440.0,"frete_cliente":440.0,"servico":"padrao","km":125.0,"faixa":"101-150","prazo_dias":5,"multiplicador_servico":1.0,"valor_moto":286.0,"custo_frota":275.0,"margem_prevista":165.0,"origem_preco":"tabela","detalhe":{"rota":"Porto Alegre - Caxias do Sul","tipo_frota":"PROPRIO","padrao_tabela":440.0,"rapido_tabela":484.0,"express_tabela":550.0}},"frete_cliente":440.0,"custo_frota":275.0,"margem_prevista":165.0,"proposta":{"id":"PROP-DL-2015","solicitacao_id":"DL-2015","lote":"L-2026-3015","cliente":"Serra Gaúcha Seminovos","rd_etapa":"lancamento","status":"aceita","status_contrato":"aceito","aceite":"aceito","aceite_texto":"De Acordo","contrato":{"id":"CT-DL-2015","solicitacao_id":"DL-2015","lote":"L-2026-3015","cliente":"Serra Gaúcha Seminovos","servico":"padrao","origem":"Porto Alegre/RS","destino":"Caxias do Sul/RS","km":125.0,"faixa":"101-150","valor_frete":440.0,"moeda":"BRL","prazo_dias":5,"tolerancia_prazo_percentual":0.5,"tolerancia_prazo_dias":3,"prazo_limite_com_tolerancia_dias":8,"origem_preco":"tabela","aprovacao_logistica":null,"condicoes_gerais":"Termos e Condições Gerais de Prestação de Serviços de Transporte de Veículo (VIP Gestão e Logística S.A., cláusulas 1.1 a 1.9)","condicoes_especificas":"Veículo, valor do frete, prazo, endereço de origem e destino enviados por WhatsApp junto com o Termo (cláusula 2.1).","forma_aceite":"Cliente responde \"De Acordo\" na conversa de WhatsApp (cláusula 2.2).","aceite_texto":"De Acordo","pagamento":"Antecipado, valor integral, Pix ou boleto gerados na Carteira VIP (cláusula 3.1; sem pagamento não envia para programação).","cancelamento":"Cl. 1.4/1.5/1.6: antes do pagamento sem ônus; após, 15% se sem remoção ou custos reais limitados a 2x; reembolso em até 10 dias úteis; força maior/culpa da VIP = devolução integral.","foro":"São Luís/MA (cláusula 4.1)."},"observacao":"Aceite registrado no RD; pagamento identificado; lançamento concluído."},"carteira":{"id":"CART-DL-2015","tipo":"cobranca_frete_delivery","solicitacao_id":"DL-2015","cliente":"Serra Gaúcha Seminovos","valor":440.0,"moeda":"BRL","forma":"pix","canal":"Carteira VIP","status":"pago","status_cor":"verde","data_geracao":"2026-12-17","data_pagamento":"2026-12-08","pix_cancelavel":false,"pode_excluir":false,"enviado_programacao":true,"idempotencia_chave":"carteira:DL-2015","observacao":"Pago (verde)."},"programacao":{"id":"PRG-DL-2015","solicitacao_id":"DL-2015","status":"entregue","enviado_para_programacao":true,"controlado_por":"Consultor/analista (controle dos envios)","agendamento":"Pátio de origem","documentos":["Termo de Vistoria na coleta"],"observacao_documentos":"Termo de Vistoria emitido pela VIP na coleta.","prazo_dias":5,"prazo_unidade":"dias (confirmar se corridos ou úteis)","tolerancia_prazo_dias":3,"data_base":"2026-12-08","prazo_limite_entrega":"2026-12-13","prazo_limite_com_tolerancia":"2026-12-16","data_entrega":"2026-12-12","dentro_do_prazo":true,"dentro_da_tolerancia":true,"clausulas_prazo":"1.3 (termo inicial = pagamento ou liberação do bem, o que ocorrer por último), 1.3.1 (tolerância de até 50%), 1.3.2 (AM/RO/multimodal até 60 dias úteis), 1.3.3 (rotas de difícil acesso dependem do fechamento da carga)."},"finalizacao":{"id":"FIN-DL-2015","solicitacao_id":"DL-2015","status":"pendente","consultor_responsavel":"Consultor VIP (simulado)","termo_vistoria":"pendente_reenvio_comprovante","comprovante":"ilegivel","data_entrega":"2026-12-12","pendencias":["Comprovante de entrega ilegível."],"codigos_pendencia":["COMPROVANTE_ILEGIVEL"],"observacao":"Finalização do Delivery pelo consultor."},"cancelamento":null,"reembolso":null,"nota_fiscal":null,"nao_venda":null,"custo_proprio":{"id":"CUS-DL-2015","tipo":"custo_frota_propria","solicitacao_id":"DL-2015","valor":275.0,"moeda":"BRL","status":"apropriado","origem":"Frota própria (hoje não há prestador terceiro)","data_apropriacao":"2026-12-08"}}],"pendencias_financeiras":[{"tipo":"cobranca_carteira_vip","solicitacao_id":"DL-2003","cliente":"Frota Nordeste Locadora","valor":1975.0,"status":"pendente","status_cor":"amarelo","forma":"pix","recomendacao":"Status Pendente (amarelo) na Carteira VIP: pode cancelar o Pix ou excluir a cobrança; não envia para programação sem pagamento."},{"tipo":"reembolso_cancelamento","solicitacao_id":"DL-2011","cliente":"Paraíba Comércio de Carros","valor":365.5,"status":"a_reembolsar","prazo_reembolso_dias_uteis":10,"base":"percentual_15","recomendacao":"Reembolso em até 10 dias úteis da formalização do cancelamento (cláusula 1.5.5)."},{"tipo":"credito_contratada_a_cobrar","solicitacao_id":"DL-2012","cliente":"Carajás Veículos","valor":1020.0,"status":"credito_a_cobrar","base":"custos_remocao_teto_2x","recomendacao":"Taxa de cancelamento maior que o valor pago: diferença é crédito da Contratada, cobrável (cláusula 1.5.4)."},{"tipo":"reembolso_cancelamento","solicitacao_id":"DL-2013","cliente":"Piauí Motors","valor":640.0,"status":"a_reembolsar","prazo_reembolso_dias_uteis":10,"base":"reembolso_integral","recomendacao":"Reembolso em até 10 dias úteis da formalização do cancelamento (cláusula 1.5.5)."}],"pendencias_operacionais":[{"tipo":"sem_retorno_cliente","solicitacao_id":"DL-2004","cliente":"Posto e Oficina Belém","recomendacao":"Repetir o disparo pelo RD; acionar o Genesis é opcional, a critério do consultor."},{"tipo":"rota_sem_tabela","solicitacao_id":"DL-2006","cliente":"Espírito Santo Motors","recomendacao":"Aguardar Adelson (Logística)/roteirizador definir rota, valor e prazo; sem rota aprovada, registrar NÃO VENDA no Placcar."},{"tipo":"lote_nao_pago","solicitacao_id":"DL-2008","cliente":"Paraná Automóveis","lote":"L-2026-3008","recomendacao":"Comprovante do lote -> financeiro identifica -> em até 2h sobe em sistema -> liberar o Delivery após a compensação."},{"tipo":"em_transito_aguardando_entrega","solicitacao_id":"DL-2009","cliente":"Minas Frotas Ltda","prazo_limite_entrega":"2026-12-24","recomendacao":"Aguardar entrega, conferir o Termo de Vistoria no recebimento e coletar o comprovante para o consultor finalizar o Delivery."},{"tipo":"nf_divergente_placcar","solicitacao_id":"DL-2014","cliente":"Centro-Oeste Veículos","valor_nota":690.0,"valor_lancado_placcar":560.0,"divergencia":130.0,"recomendacao":"NF maior que o valor lançado no Placcar: analisar 1 a 1 pelos valores de tabela até corrigir o valor."},{"tipo":"comprovante_pendente","solicitacao_id":"DL-2015","cliente":"Serra Gaúcha Seminovos","comprovante":"ilegivel","recomendacao":"Pedir reenvio do comprovante legível antes de finalizar o fechamento com o Gestor."}],"pendencias_logistica":[{"tipo":"rota_sem_tabela","solicitacao_id":"DL-2006","cliente":"Espírito Santo Motors","rota":"Campinas -> Vitória","km_estimado":950,"valor_manual_sugerido":1450.0,"prazo_manual_sugerido":12,"responsavel":"Adelson (Logística)","recomendacao":"Aguardar Adelson (Logística)/roteirizador definir rota, valor e prazo; sem rota aprovada, registrar NÃO VENDA no Placcar."}],"itens_fora_do_fechamento":[{"solicitacao_id":"DL-2004","cliente":"Posto e Oficina Belém","status":"aguardando_aceite","motivo":"Aguardando retorno do cliente no RD; o disparo pode ser repetido e o acionamento do Genesis é opcional, a critério do consultor."},{"solicitacao_id":"DL-2005","cliente":"Sul Veículos Seminovos","status":"nao_venda","motivo":"Cliente recusou a proposta de Delivery: registrar NÃO VENDA no Placcar."},{"solicitacao_id":"DL-2006","cliente":"Espírito Santo Motors","status":"aguardando_logistica","motivo":"Rota sem tabela: aguardando Adelson (Logística)/roteirizador definir valor e prazo; sem rota, NÃO VENDA no Placcar."},{"solicitacao_id":"DL-2008","cliente":"Paraná Automóveis","status":"aguardando_lote","motivo":"Delivery bloqueado até o pagamento do lote (comprovante -> financeiro -> em até 2h no sistema -> liberação após compensação)."},{"solicitacao_id":"DL-2010","cliente":"Vale Veículos Usados","status":"cancelado_sem_onus","motivo":"Cancelamento solicitado antes do pagamento: sem taxa e sem reembolso."},{"solicitacao_id":"DL-2011","cliente":"Paraíba Comércio de Carros","status":"cancelado_com_taxa","motivo":"Cancelamento após o pagamento: taxa de 15% sobre o valor do transporte."},{"solicitacao_id":"DL-2012","cliente":"Carajás Veículos","status":"cancelado_com_taxa","motivo":"Cancelamento após o pagamento: custos reais de remoção/retorno, limitados a 2x o valor do serviço."},{"solicitacao_id":"DL-2013","cliente":"Piauí Motors","status":"cancelado_reembolso_integral","motivo":"Devolução integral sem taxa (força maior ou culpa exclusiva da VIP/Contratada)."}],"conversa":{"principio":"Princípio de humanidade (teste de Turing adaptado): só a mensagem gatilho tem cara de sistema; depois dela, linguagem de atendente. Se o cliente perguntar diretamente se é robô/bot/IA, responder com honestidade. Nunca afirmar ser pessoa.","gatilho":"Olá, {primeiro_nome}! Aqui é da VIP Gestão e Logística. O lote {lote} está liberado para o serviço de Delivery. Podemos seguir com o transporte do seu veículo?","gatilho_rodape":"mensagem gatilho · template aprovado","abertura":["Oi, {primeiro_nome}! Tudo bem?","Aqui é do Delivery da VIP. Vi que o lote {lote} já está pago e liberado.","Consigo te passar valor e prazo agora, só preciso confirmar uns dados rapidinho."],"confirmar_origem":"A retirada é no pátio de {origem}, certo?","confirmar_destino":"E a entrega é em {destino}, né?","escolher_servico":"Para essa rota eu tenho: {opcoes}. O prazo é de {prazo} dias. Qual você prefere?","opcao_servico":"{nome}: R$ {valor}","resumo_proposta":"Fechado: serviço {servico}, de {origem} para {destino}, R$ {valor} e prazo de {prazo} dias.\nVou te mandar o contrato com o valor e o prazo já preenchidos.","contrato_enviado":"📄 Contrato {contrato_id}\nValor do frete: R$ {valor}\nPrazo: {prazo} dias (tolerância contratual de até 50%)\nOrigem: {origem}\nDestino: {destino}\nCondições gerais: Termos e Condições Gerais da VIP (cláusulas 1.1 a 1.9)\n\nPara aceitar, é só responder *De Acordo*.","aceite_ok":["Perfeito, recebi seu \"De Acordo\". Já deixei registrado aqui.","Agora te explico o pagamento."],"pagamento_pix":"O frete de R$ {valor} fica na Carteira VIP, no Pix.\nPix copia e cola (simulado): 00020126VIPDELIVERY{id}","pagamento_boleto":"O frete de R$ {valor} fica na Carteira VIP, no boleto.\nBoleto simulado: VIP-DELIVERY-{id}","pagamento_aviso":"Assim que o pagamento cair, eu já envio para a programação. O prazo só começa a contar depois do pagamento confirmado.","pagamento_recebido":"Recebi o comprovante aqui. Vou confirmar com o financeiro e já te retorno.","pagamento_confirmado":"Pagamento identificado! Já enviei para a programação.\nA coleta é {agendamento} e o prazo é de {prazo} dias.","em_transito":"Seu veículo já está em trânsito.\nO prazo é de {prazo} dias e qualquer novidade eu te aviso por aqui.","entregue_ok":"Entrega concluída! Confere o Termo de Vistoria no recebimento, por favor.\nQualquer coisa me chama aqui.","entregue_pendencia":"A entrega foi concluída, só ficou faltando o comprovante legível.\nConsegue me mandar uma foto de novo?","sem_retorno":"Oi, {primeiro_nome}, passando só pra saber se você viu a proposta do Delivery do lote {lote}.\nQualquer dúvida me fala.","recusa_ok":"Sem problema, obrigado pelo retorno. Se quiser retomar depois, é só me chamar.","rota_logistica":"Essa rota ainda não tem valor em tabela. Já pedi para a logística confirmar o valor e o prazo e te aviso assim que tiver.","lote_pendente":"Antes de tudo, o lote {lote} ainda está aguardando a confirmação do pagamento aqui.\nAssim que o financeiro identificar, o Delivery libera e eu já te passo a cotação.","cancelamento_sem_onus":"Tudo bem, cancelei seu pedido sem nenhuma taxa, porque você ainda não tinha pago.\nO Pix foi cancelado.","cancelamento_taxa":"Entendi. Como o pagamento já foi feito, o contrato prevê uma taxa de cancelamento de R$ {taxa}.\nO reembolso fica em R$ {reembolso} e cai em até {prazo_reembolso} dias úteis.","cancelamento_custo":"Entendi. Como a remoção já foi iniciada, ficam os custos do serviço de R$ {taxa}.\nO reembolso fica em R$ {reembolso}{complemento}.","cancelamento_integral":"Tudo bem. Por força maior, o cancelamento sai sem taxa.\nVocê recebe o valor integral de R$ {reembolso} em até {prazo_reembolso} dias úteis.","robô":"Sou o assistente virtual da VIP, mas resolvo aqui do mesmo jeito — pode falar comigo.","fora_do_roteiro":{"cartao":"Hoje o pagamento do Delivery é por Pix ou boleto na Carteira VIP, cartão não trabalhamos.","pagar_amanha":"Consigo deixar o Pix em aberto sim, ele fica pendente até o pagamento.\nSó te adianto que a programação só sai depois que o pagamento é identificado.","lote":"Seu lote já está pago e liberado aqui no sistema. O Delivery sai depois do pagamento do frete.","prazo":"O prazo dessa rota é de {prazo} dias, contando da confirmação do pagamento.\nTem uma tolerância contratual de até 50% em casos de força maior, mas o normal é sair dentro do prazo.","caro":"Entendo. Esse valor é o da tabela para essa rota no serviço {servico}.\nNão consigo fugir da tabela por aqui, mas posso verificar com a equipe se tem alguma condição.","saudacao":"Oi! Tudo bem? Pode me falar que eu te ajudo com o Delivery.","default":"Deixa eu conferir isso com a equipe e já te retorno, tá?\nNão quero te passar uma informação errada."}},"total_eventos":121};
+const C = SIM.conversa || {};
 
 const state = {
-  totais: JSON.parse(JSON.stringify(SIM.totais)),
-  pendencias: SIM.pendencias_financeiras.map(p => ({ ...p })),
-  fora: SIM.itens_fora_do_fechamento.map(p => ({ ...p })),
-  pendentes: SIM.aprovacoes_pendentes.map(p => ({ ...p })),
-  encaminhamentos: [
-    ...SIM.cobrancas.map(c => ({ ...c })),
-    ...SIM.repasses.map(r => ({ ...r })),
-    ...SIM.custos_proprios.map(c => ({ ...c }))
-  ],
-  respostas: {},
-  speed: 1
+  speed: 1,
+  currentItem: null,
+  pendingChoice: null,
+  runId: 0,
+  clockMinutes: 9 * 60
 };
-
-const chat = document.getElementById('chat');
-let clockMinutes = 9 * 60;
 
 function brl(v) {
   if (v === null || v === undefined) return '—';
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(v));
 }
+function num(v) {
+  if (v === null || v === undefined) return '—';
+  return new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(v));
+}
 function esc(s) {
-  const texto = (s === null || s === undefined) ? '' : String(s);
-  return texto.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const t = (s === null || s === undefined) ? '' : String(s);
+  return t.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function norm(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+function fill(template, ctx) {
+  let out = template || '';
+  Object.keys(ctx).forEach(k => {
+    out = out.split('{' + k + '}').join(ctx[k] === null || ctx[k] === undefined ? '' : String(ctx[k]));
+  });
+  return out;
+}
+function fillMany(list, ctx) {
+  return (list || []).map(t => fill(t, ctx));
 }
 function nowTime() {
-  const h = Math.floor(clockMinutes / 60) % 24;
-  const m = clockMinutes % 60;
-  clockMinutes += 1;
-  const text = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
-  document.getElementById('clock').textContent = text;
+  const h = Math.floor(state.clockMinutes / 60) % 24;
+  const m = state.clockMinutes % 60;
+  state.clockMinutes += 1;
+  const text = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+  const clock = document.getElementById('clock');
+  if (clock) clock.textContent = text;
   return text;
-}
-function scrollToBottom() {
-  chat.scrollTop = chat.scrollHeight;
 }
 function wait(ms) {
   return new Promise(resolve => setTimeout(resolve, ms / state.speed));
 }
+const chat = document.getElementById('chat');
+const quickReplies = document.getElementById('quickReplies');
+const composerInput = document.getElementById('composerInput');
+
+function scrollToBottom() { chat.scrollTop = chat.scrollHeight; }
+
 function addBubble(sender, html, options = {}) {
   const row = document.createElement('div');
-  row.className = `row ${sender}`;
+  row.className = 'row ' + sender;
   const bubble = document.createElement('div');
   bubble.className = 'bubble';
-  bubble.innerHTML = `${html}<span class="meta">${nowTime()}${sender === 'user' ? ' ✓✓' : ''}</span>`;
-  if (options.buttons && options.buttons.length) {
-    const buttons = document.createElement('div');
-    buttons.className = 'buttons';
-    options.buttons.forEach(btn => {
-      const el = document.createElement('button');
-      el.className = `quick-btn ${btn.kind || ''}`;
-      el.textContent = btn.label;
-      el.addEventListener('click', async () => {
-        buttons.querySelectorAll('button').forEach(b => b.disabled = true);
-        await btn.onClick();
-      });
-      buttons.appendChild(el);
-    });
-    bubble.appendChild(buttons);
-  }
+  const label = options.systemLabel
+    ? '<span class="system-label">' + esc(options.systemLabel) + '</span>'
+    : '';
+  bubble.innerHTML = label + html + '<span class="meta">' + nowTime() + (sender === 'user' ? ' ✓✓' : '') + '</span>';
   row.appendChild(bubble);
   chat.appendChild(row);
   scrollToBottom();
   return bubble;
 }
-function botMsg(html, options) { return addBubble('bot', html, options); }
+function botMsg(html) { return addBubble('bot', html); }
+function systemMsg(text, label) { return addBubble('system', esc(text), { systemLabel: label }); }
 function userMsg(text) { return addBubble('user', esc(text)); }
+function userCard(html) { return addBubble('user', html); }
+
 function typingBubble() {
   const row = document.createElement('div');
   row.className = 'row bot';
@@ -373,375 +455,782 @@ function typingBubble() {
   chat.appendChild(row);
   scrollToBottom();
   return row;
+  }
+
+async function botSayText(text) {
+  const lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean);
+  for (const line of lines) {
+    const typer = typingBubble();
+    await wait(350 + Math.min(1100, line.length * 16) + Math.random() * 420);
+    typer.remove();
+    botMsg(esc(line));
+  }
 }
-async function sendBot(html, options = {}) {
+async function botSayHtml(html) {
   const typer = typingBubble();
-  await wait(options.wait || 650);
+  await wait(700 + Math.random() * 450);
   typer.remove();
-  return botMsg(html, options);
+  botMsg(html);
 }
 
-function setStage(activeId, completeAll = false) {
-  const stages = [...document.querySelectorAll('.stage')];
-  let found = false;
-  stages.forEach(stage => {
-    const id = stage.dataset.stage;
-    stage.classList.remove('active', 'done');
-    if (completeAll) { stage.classList.add('done'); return; }
-    if (id === activeId) { stage.classList.add('active'); found = true; }
-    else if (!found) stage.classList.add('done');
+function clearQuickReplies() { quickReplies.innerHTML = ''; }
+function renderQuickReplies(options) {
+  clearQuickReplies();
+  options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'quick-btn ' + (opt.kind || '');
+    btn.textContent = opt.label;
+    btn.addEventListener('click', () => {
+      if (!state.pendingChoice) return;
+      clearQuickReplies();
+      const pending = state.pendingChoice;
+      state.pendingChoice = null;
+      userMsg(opt.label);
+      pending.resolve(opt.value);
+    });
+    quickReplies.appendChild(btn);
   });
 }
-function updatePanel() {
-  document.getElementById('vEmitida').textContent = brl(state.totais.cobranca_emitida);
-  document.getElementById('vRecebida').textContent = brl(state.totais.cobranca_recebida);
-  document.getElementById('vRepasse').textContent = brl(state.totais.repasse_emitido);
-  document.getElementById('vMargem').textContent = brl(state.totais.margem_prevista);
-}
-function round2(v) { return Math.round((Number(v) + Number.EPSILON) * 100) / 100; }
 
-function itemById(id) { return SIM.itens.find(i => i.id === id); }
-function labelDecisao(status) {
-  return ({
-    aprovado_automatico: 'Aprovado automático',
-    aprovado_humano: 'Aprovado por humano',
-    aprovado_whatsapp: 'Aprovado no WhatsApp (simulado)',
-    aguardando_aprovacao: 'Aguardando aprovação',
-    rejeitado: 'Rejeitado',
-    rejeitado_whatsapp: 'Rejeitado no WhatsApp (simulado)',
-    retido: 'Retido',
-    sem_cobranca: 'Sem cobrança'
-  })[status] || status;
-}
-function labelLiquidacao(status) {
-  return ({
-    recebido: 'recebido', pago: 'pago', em_aberto: 'em aberto', atrasado: 'atrasado',
-    apropriado: 'apropriado', encaminhada: 'encaminhada', encaminhado: 'encaminhado'
-  })[status] || status;
-}
-
-function linhaOcorrencias(item) {
-  if (!item.ocorrencias.length) return 'Sem exceções.';
-  return item.ocorrencias.map(o => `• <b>${esc(o.codigo)}</b> — ${esc(o.descricao)}`).join('\n');
-}
-
-function bubbleResumoInicial() {
-  const t = state.totais;
-  return `<div class="title-line">🚚 Cobranças de Delivery VIP</div>` +
-    `Olá! Sou o <b>Midas</b>, orquestrador do fluxo.\n` +
-    `Período: <b>${esc(SIM.periodo.inicio)}</b> a <b>${esc(SIM.periodo.fim)}</b>\n` +
-    `Tabela de frete: <b>${esc(SIM.tabela_versao)}</b>\n` +
-    `Entregas recebidas: <b>${t.entregas_recebidas}</b>\n` +
-    `Modo: <b>simulação</b> (nenhuma cobrança real será emitida).`;
-}
-
-async function iniciarFluxo() {
-  setStage('ingestao');
-  userMsg('Iniciar o fechamento do período');
-  const t = state.totais;
-
-  await sendBot(
-    `<div class="title-line">1. Ingestão</div>` +
-    `Li <b>${t.entregas_recebidas}</b> entregas do período. ` +
-    `Modalidades: <b>${SIM.itens.filter(i => i.modalidade === 'propria').length}</b> próprias e ` +
-    `<b>${SIM.itens.filter(i => i.modalidade === 'terceiro').length}</b> de terceiros.`
-  );
-
-  setStage('calculo');
-  const auto = SIM.itens.filter(i => i.decisao === 'aprovado_automatico');
-  const humano = SIM.itens.filter(i => i.decisao === 'aprovado_humano');
-  await sendBot(
-    `<div class="title-line">2. Cálculo determinístico</div>` +
-    `Frete do cliente, custo próprio/repasse e margem calculados com a tabela <b>${esc(SIM.tabela_versao)}</b>.\n` +
-    `<span class="good">${t.entregas_cobradas} entregas já aprovadas</span> para cobrança ` +
-    `(${brl(t.cobranca_emitida)}):\n` +
-    `• ${auto.length} automáticas\n• ${humano.length} com aprovação humana já registrada`
-  );
-
-  setStage('excecoes');
-  const excecoes = SIM.itens.filter(i => i.ocorrencias.length > 0);
-  const rejeitadas = SIM.itens.filter(i => i.decisao === 'rejeitado');
-  const retidas = SIM.itens.filter(i => i.decisao === 'retido');
-  const semCobranca = SIM.itens.filter(i => i.decisao === 'sem_cobranca');
-  await sendBot(
-    `<div class="title-line">3. Exceções encontradas</div>` +
-    `• <span class="warn">${state.pendentes.length} aguardam sua aprovação</span>\n` +
-    `• ${rejeitadas.length} já rejeitada (${rejeitadas.map(i => esc(i.id)).join(', ') || '—'})\n` +
-    `• ${retidas.length} retida por entrega não concluída\n` +
-    `• ${semCobranca.length} cancelada (sem cobrança)\n` +
-    `Total de entregas com alguma exceção: <b>${excecoes.length}</b>.`
-  );
-
-  setStage('politica');
-  if (humano.length) {
-    const linhas = humano.map(i => {
-      const aprovador = i.aprovador ? ` por ${esc(i.aprovador)}` : '';
-      return `• <b>${esc(i.id)}</b> — ${brl(i.frete_cliente)} — aprovada${aprovador} (${i.ocorrencias.map(o => esc(o.codigo)).join(', ') || 'faixa de valor'})`;
-    }).join('\n');
-    await sendBot(
-      `<div class="title-line">✅ Aprovações humanas já registradas</div>` + linhas
-    );
-  }
-
-  setStage('encaminhamento');
-  const cobr = state.totais.entregas_cobradas;
-  await sendBot(
-    `<div class="title-line">4. Encaminhamentos já realizados</div>` +
-    `• <b>${cobr}</b> cobranças ao cliente emitidas — ${brl(t.cobranca_emitida)}\n` +
-    `• <b>${SIM.repasses.length}</b> repasses a transportadoras — ${brl(t.repasse_emitido)}\n` +
-    `• <b>${SIM.custos_proprios.length}</b> custos próprios apropriados — ${brl(t.custo_proprio)}\n` +
-    `<span class="muted">Cada item tem chave de idempotência por entrega.</span>`
-  );
-
-  if (state.pendentes.length) {
-    await sendBot(
-      `<div class="title-line">⚠️ Preciso da sua decisão</div>` +
-      `Vou apresentar <b>${state.pendentes.length}</b> itens que exigem aprovação humana. ` +
-      `Você aprova ou rejeita cada um por aqui (simulado).`
-    );
-    for (const pendente of state.pendentes) {
-      await pedirDecisao(pendente);
-    }
-  }
-
-  setStage('conciliacao');
-  await sendBot(
-    `<div class="title-line">5. Conciliação</div>` +
-    `Cobranças recebidas: <b>${brl(state.totais.cobranca_recebida)}</b> de ${brl(state.totais.cobranca_emitida)} emitidos.\n` +
-    `Repasses pagos: <b>${brl(state.totais.repasse_pago)}</b> de ${brl(state.totais.repasse_emitido)} emitidos.\n` +
-    `<span class="warn">Pendências financeiras: ${state.pendencias.length}</span>`
-  );
-
-  setStage('fechamento');
-  let fechou = false;
-  while (!fechou) {
-    const escolha = await perguntarFechamento();
-    if (escolha === 'pendencias') {
-      await enviarDetalhePendencias();
-    } else {
-      fechou = true;
-    }
-  }
-  await enviarFechamento();
-  setStage(null, true);
-}
-
-async function pedirDecisao(pendente) {
-  const item = itemById(pendente.entrega_id);
-  const custoTexto = item.modalidade === 'terceiro'
-    ? `Repasse ${esc(item.transportadora)}: ${brl(item.custo_total)}`
-    : `Custo próprio: ${brl(item.custo_total)}`;
-  const html =
-    `<div class="title-line">⚠️ Aprovação necessária — ${esc(item.id)}</div>` +
-    `Cliente: <b>${esc(item.cliente)}</b> (${esc(item.uf)} · ${esc(item.cidade)})\n` +
-    `Entrega: ${esc(item.modalidade)} · ${esc(item.distancia_km)} km · status <b>${esc(item.status_entrega)}</b>\n` +
-    `Frete cliente: <b>${brl(item.frete_cliente)}</b>\n` +
-    `${custoTexto} · Margem: ${brl(item.margem_prevista)}\n` +
-    `<div class="divider-line"></div>` +
-    `Exceções:\n${linhaOcorrencias(item)}\n` +
-    `<div class="divider-line"></div>` +
-    `Risco: <b>${item.risco}</b>\n` +
-    `Recomendação: ${esc((item.ocorrencias[0] && item.ocorrencias[0].recomendacao) || 'Revisar antes de cobrar.')}`;
-
-  const decisao = await new Promise(resolve => {
-    botMsg(html, {
-      buttons: [
-        {
-          label: '✅ Aprovar',
-          kind: '',
-          onClick: async () => {
-            userMsg(`Aprovar ${item.id}`);
-            state.respostas[item.id] = 'aprovado';
-            await confirmarDecisao(item, 'aprovado');
-            resolve('aprovado');
-          }
-        },
-        {
-          label: '❌ Rejeitar',
-          kind: 'danger',
-          onClick: async () => {
-            userMsg(`Rejeitar ${item.id}`);
-            state.respostas[item.id] = 'rejeitado';
-            await confirmarDecisao(item, 'rejeitado');
-            resolve('rejeitado');
-          }
-        }
-      ]
-    });
-  });
-  state.pendentes = state.pendentes.filter(p => p.entrega_id !== item.id);
-  return decisao;
-}
-
-async function confirmarDecisao(item, decisao) {
-  const t = state.totais;
-  if (decisao === 'aprovado') {
-    const frete = round2(item.frete_cliente);
-    const custo = round2(item.custo_total);
-    t.entregas_cobradas += 1;
-    t.entregas_aguardando_aprovacao = Math.max(0, t.entregas_aguardando_aprovacao - 1);
-    t.cobranca_emitida = round2(t.cobranca_emitida + frete);
-    t.cobranca_em_aberto = round2(t.cobranca_em_aberto + frete);
-    t.cobranca_aberta_total = round2(t.cobranca_aberta_total + frete);
-    t.margem_prevista = round2(t.margem_prevista + frete - custo);
-    item.decisao = 'aprovado_whatsapp';
-    item.cobranca_id = `COB-${item.id}`;
-    item.cobranca_status = 'em_aberto';
-    state.pendencias.push({
-      tipo: 'cobranca_cliente', entrega_id: item.id, destinatario: item.cliente,
-      valor: frete, status: 'em_aberto'
-    });
-    state.encaminhamentos.push({
-      id: `COB-${item.id}`, tipo: 'cobranca_cliente', entrega_id: item.id,
-      destinatario: item.cliente, valor: frete, status: 'em_aberto', chave: `cobranca:${item.id}`
-    });
-    let extra = '';
-    if (item.modalidade === 'terceiro') {
-      t.repasse_emitido = round2(t.repasse_emitido + custo);
-      t.repasse_em_aberto = round2(t.repasse_em_aberto + custo);
-      item.repasse_id = `REP-${item.id}`;
-      item.repasse_status = 'em_aberto';
-      state.pendencias.push({
-        tipo: 'repasse_terceiro', entrega_id: item.id, destinatario: item.transportadora,
-        valor: custo, status: 'em_aberto'
-      });
-      state.encaminhamentos.push({
-        id: `REP-${item.id}`, tipo: 'repasse_terceiro', entrega_id: item.id,
-        destinatario: item.transportadora, valor: custo, status: 'em_aberto',
-        chave: `repasse:${item.id}`
-      });
-      extra = `\nRepasse <b>REP-${esc(item.id)}</b> de ${brl(custo)} encaminhado para <b>${esc(item.transportadora)}</b>.`;
-    } else {
-      t.custo_proprio = round2(t.custo_proprio + custo);
-      t.margem_realizada = round2(t.margem_realizada - custo);
-      item.custo_proprio_valor = custo;
-      extra = `\nCusto próprio <b>CUS-${esc(item.id)}</b> de ${brl(custo)} apropriado.`;
-    }
-    updatePanel();
-    await sendBot(
-      `<div class="title-line">✅ Aprovado — ${esc(item.id)}</div>` +
-      `Cobrança <b>COB-${esc(item.id)}</b> de <b>${brl(frete)}</b> encaminhada para <b>${esc(item.cliente)}</b> (envio simulado).` +
-      extra
-    );
-  } else {
-    t.entregas_aguardando_aprovacao = Math.max(0, t.entregas_aguardando_aprovacao - 1);
-    t.entregas_rejeitadas += 1;
-    item.decisao = 'rejeitado_whatsapp';
-    state.fora = state.fora.filter(f => f.entrega_id !== item.id);
-    state.fora.push({
-      entrega_id: item.id, cliente: item.cliente, status: 'rejeitado',
-      motivo: 'Rejeitado no WhatsApp simulado.'
-    });
-    updatePanel();
-    await sendBot(
-      `<div class="title-line">❌ Rejeitado — ${esc(item.id)}</div>` +
-      `Nenhuma cobrança será encaminhada. O item fica <b>fora do fechamento</b> e registrado na trilha de auditoria.`
-    );
-  }
-  updatePanel();
-}
-
-function perguntarFechamento() {
+function askChoice(options) {
   return new Promise(resolve => {
-    botMsg(
-      `<div class="title-line">6. Fechamento</div>` +
-      `Conciliação concluída. Posso <b>fechar o ciclo</b> agora ou mostrar as pendências antes.`,
-      {
-        buttons: [
-          {
-            label: '✅ Fechar ciclo', kind: '',
-            onClick: async () => { userMsg('Fechar ciclo'); resolve('fechar'); }
-          },
-          {
-            label: '📋 Ver pendências', kind: 'neutral',
-            onClick: async () => { userMsg('Ver pendências'); resolve('pendencias'); }
+    state.pendingChoice = {
+      options,
+      resolve,
+      match(input) {
+        const n = norm(input);
+        for (const opt of options) {
+          if (norm(opt.label) === n) return opt;
+          const patterns = opt.patterns || [];
+          for (const p of patterns) {
+            if (p.test(n)) return opt;
           }
-        ]
+        }
+        return null;
       }
-    );
+    };
+    renderQuickReplies(options);
   });
 }
 
-async function enviarDetalhePendencias() {
-  const p = state.pendencias;
-  let linhas = '';
-  if (!p.length) {
-    linhas = 'Nenhuma pendência financeira.';
-  } else {
-    linhas = p.map(pd => {
-      const tipo = pd.tipo === 'cobranca_cliente' ? 'Cobrança' : 'Repasse';
-      return `• <b>${esc(pd.entrega_id)}</b> · ${tipo} · ${esc(pd.destinatario)} · ${brl(pd.valor)} · <b>${esc(labelLiquidacao(pd.status))}</b>`;
-    }).join('\n');
-  }
-  const aprov = state.pendentes.length
-    ? `\n\nAinda aguardando aprovação: ${state.pendentes.map(x => esc(x.entrega_id)).join(', ')}`
-    : '\n\nTodas as aprovações foram respondidas.';
-  await sendBot(
-    `<div class="title-line">📋 Pendências financeiras (${p.length})</div>` + linhas + aprov
-  );
+function endConversation(item) {
+  clearQuickReplies();
+  const buttons = [
+    { label: '🔁 Rodar de novo', value: '__restart', kind: 'neutral', patterns: [] },
+    { label: '⚙️ Ver no painel do operador', value: '__operator', kind: 'neutral', patterns: [] }
+  ];
+  state.pendingChoice = {
+    options: buttons,
+    resolve(value) {
+      if (value === '__restart') runScenario(item);
+      else { switchView('operador'); }
+    },
+    match() { return null; }
+  };
+  buttons.forEach(btn => {
+    const el = document.createElement('button');
+    el.className = 'quick-btn ' + btn.kind;
+    el.textContent = btn.label;
+    el.addEventListener('click', () => {
+      if (!state.pendingChoice) return;
+      const pending = state.pendingChoice;
+      state.pendingChoice = null;
+      clearQuickReplies();
+      pending.resolve(btn.value);
+    });
+    quickReplies.appendChild(el);
+  });
 }
 
-function statusAtualFechamento() {
-  return (state.pendencias.length || state.pendentes.length)
-    ? 'FECHADO_COM_PENDENCIAS'
-    : 'FECHADO';
+function buildCtx(item) {
+  const calc = item.calculo || {};
+  const det = calc.detalhe || {};
+  const prazo = calc.prazo_dias || (item.programacao && item.programacao.prazo_dias) || '—';
+  const servicoLabels = { padrao: 'padrão', rapido: 'rápido', express: 'express' };
+  const servico = servicoLabels[item.servico] || item.servico || 'padrão';
+  const valor = item.frete_cliente !== null && item.frete_cliente !== undefined
+    ? item.frete_cliente
+    : (item.proposta && item.proposta.contrato ? item.proposta.contrato.valor_frete : null);
+  const padrao = det.padrao_tabela || valor || 0;
+  return {
+    primeiro_nome: item.contato || 'tudo bem',
+    cliente: item.cliente,
+    lote: item.lote,
+    origem: item.origem,
+    destino: item.destino,
+    servico,
+    prazo: prazo,
+    valor: valor === null ? '0,00' : num(valor),
+    padrao_valor: padrao,
+    opcoes: '',
+    contrato_id: (item.proposta && item.proposta.contrato && item.proposta.contrato.id) || ('CT-' + item.id),
+    id: item.id,
+    agendamento: (item.programacao && item.programacao.agendamento) || 'no pátio de origem',
+    taxa: item.reembolso ? num(item.reembolso.taxa) : '0,00',
+    reembolso: item.reembolso ? num(item.reembolso.reembolso) : '0,00',
+    credito: item.reembolso ? num(item.reembolso.credito_contratada) : '0,00',
+    prazo_reembolso: item.reembolso && item.reembolso.prazo_reembolso_dias_uteis ? item.reembolso.prazo_reembolso_dias_uteis : 10,
+    complemento: ''
+  };
 }
 
-async function enviarFechamento() {
-  const t = state.totais;
-  const status = statusAtualFechamento();
-  const aprovPend = state.pendentes.length;
-  const html =
-    `<div class="title-line">📊 Fechamento do período — ${esc(status)}</div>` +
-    `Período: <b>${esc(SIM.periodo.inicio)}</b> a <b>${esc(SIM.periodo.fim)}</b>\n` +
-    `<div class="divider-line"></div>` +
-    `<div class="kv"><span>Entregas recebidas</span><span>${t.entregas_recebidas}</span></div>` +
-    `<div class="kv"><span>Cobradas</span><span>${t.entregas_cobradas}</span></div>` +
-    `<div class="kv"><span>Aguardando aprovação</span><span>${t.entregas_aguardando_aprovacao}</span></div>` +
-    `<div class="kv"><span>Rejeitadas</span><span>${t.entregas_rejeitadas}</span></div>` +
-    `<div class="kv"><span>Retidas</span><span>${t.entregas_retidas}</span></div>` +
-    `<div class="kv"><span>Sem cobrança</span><span>${t.entregas_sem_cobranca}</span></div>` +
-    `<div class="divider-line"></div>` +
-    `<div class="kv"><span>Cobrança emitida</span><span>${brl(t.cobranca_emitida)}</span></div>` +
-    `<div class="kv"><span>Cobrança recebida</span><span>${brl(t.cobranca_recebida)}</span></div>` +
-    `<div class="kv"><span>Cobrança em aberto/atrasada</span><span>${brl(t.cobranca_aberta_total)}</span></div>` +
-    `<div class="kv"><span>Repasse emitido</span><span>${brl(t.repasse_emitido)}</span></div>` +
-    `<div class="kv"><span>Repasse pago</span><span>${brl(t.repasse_pago)}</span></div>` +
-    `<div class="kv"><span>Repasse em aberto</span><span>${brl(t.repasse_em_aberto)}</span></div>` +
-    `<div class="kv"><span>Custo próprio</span><span>${brl(t.custo_proprio)}</span></div>` +
-    `<div class="divider-line"></div>` +
-    `<div class="kv"><span>Margem prevista</span><span>${brl(t.margem_prevista)}</span></div>` +
-    `<div class="kv"><span>Margem realizada</span><span>${brl(t.margem_realizada)}</span></div>` +
-    `<div class="divider-line"></div>` +
-    `<span class="warn">Pendências financeiras: ${state.pendencias.length}</span>\n` +
-    `<span class="warn">Aprovações pendentes: ${aprovPend}</span>`;
-  await sendBot(html, { wait: 750 });
+function contractCard(item, ctx) {
+  const contrato = (item.proposta && item.proposta.contrato) || {};
+  const toleranciaDias = contrato.tolerancia_prazo_dias || Math.ceil(ctx.prazo * 0.5);
+  const origem = ((item.origem || '') + '/' + (item.uf_origem || '')).replace(/\/$/, '');
+  const destino = ((item.destino || '') + '/' + (item.uf_destino || '')).replace(/\/$/, '');
+  return '<div class="doc-card">' +
+    '<div class="doc-title">📄 Contrato ' + esc(ctx.contrato_id) + '</div>' +
+    '<div class="doc-row"><span>Valor do frete</span><span>' + brl(ctx.padrao_valor) + '</span></div>' +
+    '<div class="doc-row"><span>Prazo</span><span>' + esc(ctx.prazo) + ' dias (tolerância de até 50%)</span></div>' +
+    '<div class="doc-row"><span>Origem</span><span>' + esc(origem) + '</span></div>' +
+    '<div class="doc-row"><span>Destino</span><span>' + esc(destino) + '</span></div>' +
+    '<div class="doc-row"><span>Serviço</span><span>' + esc(ctx.servico) + '</span></div>' +
+    '<div class="doc-foot">Condições gerais: Termos e Condições Gerais da VIP.<br>Para aceitar, responda <b>De Acordo</b>.</div>' +
+    '</div>';
+}
 
-  const pendenciasResumo = state.pendencias.slice(0, 5).map(pd => {
-    const tipo = pd.tipo === 'cobranca_cliente' ? 'Cobrança' : 'Repasse';
-    return `• ${esc(pd.entrega_id)} · ${tipo} · ${brl(pd.valor)} · ${esc(labelLiquidacao(pd.status))}`;
-  }).join('\n');
-  if (pendenciasResumo) {
-    const resto = state.pendencias.length > 5 ? `\n… e mais ${state.pendencias.length - 5}.` : '';
-    await sendBot(`<div class="title-line">⏳ Principais pendências</div>` + pendenciasResumo + resto);
+function paymentCard(item, ctx, forma) {
+  const cardClass = 'pay-card';
+  const code = forma === 'boleto'
+    ? 'VIP-DELIVERY-' + esc(item.id)
+    : '00020126VIPDELIVERY' + esc(item.id) + '5204000053039865802BR';
+  return '<div class="' + cardClass + '">' +
+    '<div class="doc-title"><span class="status-dot yellow"></span>' +
+    (forma === 'boleto' ? 'Boleto gerado' : 'Pix gerado') + ' · Carteira VIP</div>' +
+    '<div class="doc-row"><span>Valor</span><span>' + brl(ctx.padrao_valor) + '</span></div>' +
+    '<div class="doc-row"><span>Status</span><span>Pendente / aguardando pagamento (amarelo)</span></div>' +
+    '<div class="pay-code">' + code + '</div>' +
+    '<div class="doc-foot">Valor integral, antes da entrega. Sem pagamento não envia para a programação.</div>' +
+    '</div>';
+}
+
+function detalheCancelamento(item, ctx) {
+  const reb = item.reembolso;
+  if (!reb) {
+    return 'Consigo verificar sim. Se o pagamento ainda não foi feito, o cancelamento é sem taxa. ' +
+      'Se já foi pago, o contrato prevê 15% se o veículo ainda estiver no pátio, ou os custos de remoção. ' +
+      'Vou confirmar o seu caso com a equipe.';
   }
+  if (reb.base === 'cancelamento_antes_do_pagamento') return C.cancelamento_sem_onus;
+  if (reb.base === 'reembolso_integral') {
+    return fill(C.cancelamento_integral, {
+      reembolso: num(reb.reembolso),
+      prazo_reembolso: reb.prazo_reembolso_dias_uteis || 10
+    });
+  }
+  if (reb.base === 'percentual_15') {
+    return fill(C.cancelamento_taxa, {
+      taxa: num(reb.taxa),
+      reembolso: num(reb.reembolso),
+      prazo_reembolso: reb.prazo_reembolso_dias_uteis || 10
+    });
+  }
+  return fill(C.cancelamento_custo, {
+    taxa: num(reb.taxa),
+    reembolso: num(reb.reembolso),
+    complemento: reb.credito_contratada > 0
+      ? ' e fica um crédito de ' + brl(reb.credito_contratada) + ' a acertar com a VIP'
+      : ''
+  });
+}
 
-  await sendBot(
-    `Ciclo processado em modo <b>simulação</b>. Nenhuma cobrança real foi emitida.\n` +
-    `📄 Relatório completo: <code>apps/cobranca-delivery/saida/relatorio.md</code>\n` +
-    `🧾 Trilha de auditoria: <b>${SIM.total_eventos}</b> eventos em <code>eventos.jsonl</code>.`,
-    {
-      buttons: [
-        {
-          label: '🔄 Reiniciar simulação', kind: 'neutral',
-          onClick: async () => { window.location.reload(); }
-        }
-      ]
+async function explicarCancelamento(item, ctx) {
+  await botSayText(detalheCancelamento(item, ctx));
+  await askChoice([{ label: 'Entendi', value: 'ok', patterns: [/entendi|ok|sim|obrigad/] }]);
+  endConversation(item);
+}
+
+async function answerOffScript(text, ctx, item) {
+  const n = norm(text);
+  const frases = C.fora_do_roteiro || {};
+  if (/(robo|robo|bot|maquina|inteligencia artificial|\bia\b|humano|pessoa|atendente virtual|fake|script)/.test(n)) {
+    await botSayText(C.robô || 'Sou o assistente virtual da VIP, mas resolvo aqui do mesmo jeito — pode falar comigo.');
+    return;
+  }
+  if (/(cartao|credito|debito|parcel)/.test(n)) { await botSayText(frases.cartao); return; }
+  if (/(amanha|depois|posso pagar|outro dia|semana que vem)/.test(n)) { await botSayText(frases.pagar_amanha); return; }
+  if (/(lote|liberado|esta pago|foi pago)/.test(n)) { await botSayText(frases.lote); return; }
+  if (/(prazo|quando chega|quantos dias|entrega)/.test(n)) { await botSayText(fill(frases.prazo, ctx)); return; }
+  if (/(caro|desconto|melhor preco|abaixar|barato)/.test(n)) { await botSayText(fill(frases.caro, ctx)); return; }
+  if (/(cancelar|cancelamento|desisti|nao quero mais)/.test(n)) { await botSayText(detalheCancelamento(item, ctx)); return; }
+  if (/(pix|boleto|pagamento|onde pago|como pago)/.test(n)) {
+    const cob = item.carteira;
+    if (cob) {
+      const status = cob.status === 'pago' ? 'já está pago (verde)' : cob.status === 'pendente' ? 'está pendente (amarelo)' : 'foi cancelado';
+      await botSayText('Sua cobrança na Carteira VIP ' + status + '. ' + (cob.status === 'pendente' ? 'Pode pagar por ' + (cob.forma === 'boleto' ? 'boleto' : 'Pix') + ' que eu acompanho aqui.' : 'Qualquer coisa me chama.'));
+    } else {
+      await botSayText('O pagamento do frete é por Pix ou boleto na Carteira VIP, sempre antes da entrega. Quando fecharmos o valor eu te mando aqui.');
     }
-  );
+    return;
+  }
+  if (/(oi|ola|bom dia|boa tarde|boa noite|alguem|tudo bem)/.test(n)) { await botSayText(frases.saudacao); return; }
+  if (/(obrigad|valeu|blz|beleza|vlw)/.test(n)) { await botSayText('Por nada! Qualquer coisa me chama aqui.'); return; }
+  await botSayText(frases.default);
 }
 
-let fluxoIniciado = false;
+async function runScenario(item) {
+  state.runId += 1;
+  const myRun = state.runId;
+  const ctx = buildCtx(item);
+  clearQuickReplies();
+  state.pendingChoice = null;
+  chat.innerHTML = '';
+  document.getElementById('scenarioList').querySelectorAll('.scenario-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.id === item.id);
+  });
+  composerInput.disabled = false;
+
+  // 1) Mensagem gatilho (template) — a única com cara de sistema
+  systemMsg(fill(C.gatilho || 'Olá, {primeiro_nome}! Aqui é da VIP Gestão e Logística. O lote {lote} está liberado para o serviço de Delivery. Podemos seguir com o transporte do seu veículo?', ctx), C.gatilho_rodape || 'mensagem gatilho · template aprovado');
+  await wait(260);
+
+  const status = item.status;
+  const isCancel = ['cancelado_sem_onus', 'cancelado_com_taxa', 'cancelado_reembolso_integral'].includes(status);
+
+  let inicio = await askChoice([
+    { label: 'Pode seguir', value: 'seguir', patterns: [/pode seguir|pode sim|quero sim|tenho interesse|^sim$|^ok$|claro|beleza|vamos/] },
+    { label: 'Quero cancelar', value: 'cancelar', kind: 'warn', patterns: [/cancelar|cancelamento|desisti|nao quero/] },
+    { label: 'Você é um robô?', value: 'robo', kind: 'neutral', patterns: [/robo|bot|maquina|inteligencia/] }
+  ]);
+  if (myRun !== state.runId) return;
+  if (inicio === 'robo') {
+    await botSayText(C.robô);
+    inicio = await askChoice([
+      { label: 'Pode seguir', value: 'seguir', patterns: [/pode seguir|pode sim|quero sim|sim|ok|claro/] },
+      { label: 'Quero cancelar', value: 'cancelar', kind: 'warn', patterns: [/cancelar|cancelamento|desisti|nao quero/] }
+    ]);
+  }
+  if (myRun !== state.runId) return;
+  if (inicio === 'cancelar') { await explicarCancelamento(item, ctx); return; }
+
+  await botSayText(fillMany(C.abertura, ctx));
+  if (myRun !== state.runId) return;
+
+  if (status === 'aguardando_lote') {
+    await botSayText(fill(C.lote_pendente, ctx));
+    endConversation(item);
+    return;
+  }
+  if (status === 'aguardando_logistica') {
+    await botSayText(fill(C.rota_logistica, ctx));
+    endConversation(item);
+    return;
+  }
+  if (isCancel) {
+    await botSayText('Vi aqui que você pediu para cancelar o Delivery do lote ' + item.lote + '. É isso mesmo?');
+    const confirma = await askChoice([
+      { label: 'Sim, quero cancelar', value: 'cancelar', kind: 'warn', patterns: [/sim|cancelar|isso|quero/] },
+      { label: 'Não, pode seguir', value: 'seguir', patterns: [/nao|seguir|continua/] }
+    ]);
+    if (myRun !== state.runId) return;
+    if (confirma === 'cancelar') { await explicarCancelamento(item, ctx); return; }
+  }
+
+  // 2) Captação do frete: confirma origem e destino
+  await botSayText(fill(C.confirmar_origem, ctx));
+  let origemOk = await askChoice([
+    { label: 'Isso mesmo', value: 'ok', patterns: [/isso|mesmo|sim|correto|certo|^ok$/] },
+    { label: 'É outra origem', value: 'outra', kind: 'neutral', patterns: [/outra|nao|diferente|errad/] }
+  ]);
+  if (myRun !== state.runId) return;
+  if (origemOk === 'outra') {
+    await botSayText('Entendi. Me confirma então de qual pátio sai, que eu confiro aqui com a logística.');
+    await botSayText('Deixa eu confirmar com a equipe e já te retorno, não quero te passar uma informação errada.');
+    endConversation(item);
+    return;
+  }
+  await botSayText(fill(C.confirmar_destino, ctx));
+  let destinoOk = await askChoice([
+    { label: 'Isso mesmo', value: 'ok', patterns: [/isso|mesmo|sim|correto|certo|^ok$/] },
+    { label: 'É outro destino', value: 'outro', kind: 'neutral', patterns: [/outro|outra|nao|diferente|errad/] }
+  ]);
+  if (myRun !== state.runId) return;
+  if (destinoOk === 'outro') {
+    await botSayText('Entendi. Me confirma então a cidade de destino, que eu confiro aqui com a logística.');
+    await botSayText('Deixa eu confirmar com a equipe e já te retorno, não quero te passar uma informação errada.');
+    endConversation(item);
+    return;
+  }
+
+  // 3) Apresentação do valor e prazo pela tabela (PADRAO / Rápido / Express)
+  const calc = item.calculo || {};
+  const det = calc.detalhe || {};
+  const servicoLabels = { padrao: 'Padrão', rapido: 'Rápido', express: 'Express' };
+  if (calc.origem_preco === 'tabela' && det.padrao_tabela) {
+    const opcoes = [
+      { key: 'padrao', nome: 'Padrão', valor: Number(det.padrao_tabela) },
+      { key: 'rapido', nome: 'Rápido', valor: Number(det.rapido_tabela) },
+      { key: 'express', nome: 'Express', valor: Number(det.express_tabela) }
+    ];
+    ctx.opcoes = C.opcao_servico
+      ? opcoes.map(o => fill(C.opcao_servico, { nome: o.nome, valor: num(o.valor) })).join('; ')
+      : opcoes.map(o => o.nome + ': R$ ' + num(o.valor)).join('; ');
+    await botSayText(fill(C.escolher_servico, ctx));
+    const escolha = await askChoice(opcoes.map(o => ({
+      label: o.nome + ' · ' + brl(o.valor),
+      value: o.key,
+      patterns: [new RegExp(o.key + '|' + norm(o.nome))]
+    })));
+    if (myRun !== state.runId) return;
+    const selecionado = opcoes.find(o => o.key === escolha) || opcoes[0];
+    ctx.servico = selecionado.nome.toLowerCase();
+    ctx.padrao_valor = selecionado.valor;
+    ctx.valor = num(selecionado.valor);
+  } else if (calc.origem_preco === 'aprovado_logistica') {
+    await botSayText('Essa rota é nova, a logística aprovou o valor de R$ ' + num(ctx.padrao_valor) + ' e o prazo de ' + ctx.prazo + ' dias. Fechado assim?');
+    const ok = await askChoice([
+      { label: 'Fechado', value: 'ok', patterns: [/fechado|sim|ok|concordo|aceito/] },
+      { label: 'Tá caro', value: 'caro', kind: 'warn', patterns: [/caro|desconto|melhor/] }
+    ]);
+    if (myRun !== state.runId) return;
+    if (ok === 'caro') {
+      await botSayText(fill((C.fora_do_roteiro || {}).caro, ctx));
+    }
+  }
+
+  // 4) Proposta e contrato com valor e prazo preenchidos -> aceite "De Acordo"
+  await botSayText(fill(C.resumo_proposta, ctx));
+  await botSayHtml(contractCard(item, ctx));
+
+  let aceito = false;
+  const opcoesAceite = [
+    { label: 'De Acordo', value: 'aceito', patterns: [/de acordo|aceito|concordo|pode fechar|fechado/] },
+    { label: 'Tá caro', value: 'caro', kind: 'warn', patterns: [/caro|desconto|melhor/] }
+  ];
+  if (status === 'nao_venda') {
+    opcoesAceite.push({ label: 'Agora não', value: 'recusar', kind: 'danger', patterns: [/agora nao|nao quero|recuso|nao tenho interesse|nao/] });
+  } else if (status === 'aguardando_aceite') {
+    opcoesAceite.push({ label: 'Depois te respondo', value: 'pensar', kind: 'neutral', patterns: [/depois|pensar|vou ver|mais tarde/] });
+  } else {
+    opcoesAceite.push({ label: 'Vou pensar', value: 'pensar', kind: 'neutral', patterns: [/pensar|depois|nao agora|agora nao/] });
+  }
+  while (!aceito) {
+    const r = await askChoice(opcoesAceite);
+    if (myRun !== state.runId) return;
+    if (r === 'caro') {
+      await botSayText(fill((C.fora_do_roteiro || {}).caro, ctx));
+      continue;
+    }
+    if (r === 'recusar') {
+      await botSayText(C.recusa_ok);
+      endConversation(item);
+      return;
+    }
+    if (r === 'pensar') {
+      await botSayText('Sem problema, fico no aguardo. Qualquer dúvida me chama aqui.');
+      if (status === 'aguardando_aceite') {
+        await wait(400);
+        await botSayText(fill(C.sem_retorno, ctx));
+      }
+      endConversation(item);
+      return;
+    }
+    aceito = true;
+  }
+
+  await botSayText(fillMany(C.aceite_ok, ctx));
+
+  // 5) Pagamento na Carteira VIP
+  const forma = (item.carteira && item.carteira.forma) || item.forma_pagamento || 'pix';
+  await botSayHtml(paymentCard(item, ctx, forma));
+  await botSayText(C.pagamento_aviso);
+
+  let pago = false;
+  while (!pago) {
+    const r = await askChoice([
+      { label: 'Paguei, segue o comprovante', value: 'paguei', patterns: [/paguei|pago|comprovante|enviei|feito/] },
+      { label: 'Posso pagar amanhã?', value: 'amanha', kind: 'neutral', patterns: [/amanha|depois|posso pagar/] },
+      { label: 'Você é um robô?', value: 'robo', kind: 'neutral', patterns: [/robo|bot|maquina|inteligencia/] },
+      { label: 'Vou deixar pendente', value: 'pendente', kind: 'warn', patterns: [/pendente|nao vou pagar|depois eu pago/] }
+    ]);
+    if (myRun !== state.runId) return;
+    if (r === 'robo') {
+      await botSayText(C.robô);
+      continue;
+    }
+    if (r === 'amanha') {
+      await botSayText(fill((C.fora_do_roteiro || {}).pagar_amanha, ctx));
+      continue;
+    }
+    if (r === 'pendente') {
+      await botSayText('Tudo bem, deixo a cobrança pendente por aqui. Só te lembrando que a programação só sai depois que o pagamento é identificado.');
+      endConversation(item);
+      return;
+    }
+    pago = true;
+  }
+
+  await botSayText(C.pagamento_recebido);
+  if (status === 'aguardando_pagamento' || status === 'aguardando_aceite' || status === 'aguardando_lote') {
+    endConversation(item);
+    return;
+  }
+  await wait(500);
+  await botSayText('Pagamento identificado! Já enviei para a programação.\n' + fill(C.pagamento_confirmado, ctx));
+
+  // 6) Entrega / acompanhamento conforme o estágio do caso
+  if (status === 'em_transito') {
+    await botSayText(fill(C.em_transito, ctx));
+  } else if (status === 'finalizado_com_pendencia') {
+    const codigos = (item.ocorrencias || []).map(o => o.codigo);
+    if (codigos.includes('COMPROVANTE_ILEGIVEL') || codigos.includes('COMPROVANTE_AUSENTE')) {
+      await botSayText(C.entregue_pendencia);
+    } else if (codigos.includes('NF_DIVERGENTE_PLACCAR')) {
+      await botSayText('A entrega foi concluída e o Termo de Vistoria conferido. Ficou uma pendência só nossa, de nota fiscal, que o gestor já está analisando. Se precisar de algo, é só me chamar.');
+    } else {
+      await botSayText(C.entregue_ok);
+    }
+  } else if (status === 'aguardando_logistica') {
+    await botSayText(C.rota_logistica);
+  } else if (status === 'nao_venda') {
+    await botSayText(C.entrega_ou_retorno || C.entregue_ok);
+  } else {
+    await botSayText(C.entregue_ok);
+  }
+  endConversation(item);
+}
+
+async function handleSend() {
+  const text = composerInput.value.trim();
+  if (!text) return;
+  composerInput.value = '';
+  const item = state.currentItem;
+  if (!item) return;
+  const ctx = state.currentItemCtx || buildCtx(item);
+  const pending = state.pendingChoice;
+  if (pending) {
+    const opt = pending.match(text);
+    if (opt) {
+      clearQuickReplies();
+      state.pendingChoice = null;
+      userMsg(text);
+      pending.resolve(opt.value);
+      return;
+    }
+  }
+  userMsg(text);
+  if (state.pendingChoice) {
+    // free-form question while waiting for a choice: answer honestly/off-script and keep the choices
+    const options = state.pendingChoice.options;
+    const pendingRef = state.pendingChoice;
+    await answerOffScript(text, ctx, item);
+    if (state.pendingChoice === pendingRef && state.pendingChoice) renderQuickReplies(options);
+  } else {
+    await answerOffScript(text, ctx, item);
+  }
+}
+
+function statusBadge(status) {
+  const map = {
+    finalizado: ['ok', 'Finalizado'],
+    finalizado_com_pendencia: ['warn', 'Finalizado c/ pendência'],
+    em_transito: ['info', 'Em trânsito'],
+    liberado_programacao: ['info', 'Liberado programação'],
+    aguardando_pagamento: ['warn', 'Aguardando pagamento'],
+    aguardando_aceite: ['warn', 'Aguardando aceite'],
+    aguardando_logistica: ['warn', 'Aguardando logística'],
+    aguardando_lote: ['warn', 'Aguardando lote'],
+    nao_venda: ['bad', 'NÃO VENDA'],
+    cancelado_sem_onus: ['muted', 'Cancelado sem ônus'],
+    cancelado_com_taxa: ['bad', 'Cancelado com taxa'],
+    cancelado_reembolso_integral: ['info', 'Cancelado c/ reembolso integral']
+  };
+  const [cls, label] = map[status] || ['muted', status || '—'];
+  return '<span class="badge ' + cls + '">' + esc(label) + '</span>';
+}
+function shortStatusBadge(status) {
+  const map = {
+    finalizado: ['ok', 'Finalizado'],
+    finalizado_com_pendencia: ['warn', 'Pendência'],
+    em_transito: ['info', 'Em trânsito'],
+    liberado_programacao: ['info', 'Programação'],
+    aguardando_pagamento: ['warn', 'Pgto pendente'],
+    aguardando_aceite: ['warn', 'Sem retorno'],
+    aguardando_logistica: ['warn', 'Logística'],
+    aguardando_lote: ['warn', 'Lote pendente'],
+    nao_venda: ['bad', 'NÃO VENDA'],
+    cancelado_sem_onus: ['muted', 'Cancelado s/ ônus'],
+    cancelado_com_taxa: ['bad', 'Cancelado c/ taxa'],
+    cancelado_reembolso_integral: ['info', 'Reembolso integral']
+  };
+  const [cls, label] = map[status] || ['muted', status || '—'];
+  return '<span class="s-badge ' + cls + '">' + esc(label) + '</span>';
+}
+
+function renderScenarioList() {
+  const list = document.getElementById('scenarioList');
+  list.innerHTML = '';
+  SIM.itens.forEach(item => {
+    const btn = document.createElement('button');
+    btn.className = 'scenario-btn';
+    btn.dataset.id = item.id;
+    const route = (item.origem || '?') + ' → ' + (item.destino || '?');
+    const frete = item.frete_cliente !== null && item.frete_cliente !== undefined
+      ? brl(item.frete_cliente)
+      : (item.valor_manual_sugerido ? 'sem rota · sugestão ' + brl(item.valor_manual_sugerido) : 'sem cotação');
+    btn.innerHTML =
+      '<div class="s-top"><span>' + esc(item.id) + ' · ' + esc(item.contato || item.cliente) + '</span>' +
+      shortStatusBadge(item.status) + '</div>' +
+      '<div class="s-sub">' + esc(item.cliente) + '</div>' +
+      '<div class="s-sub">' + esc(route) + ' · ' + esc(item.servico || '—') + ' · ' + esc(frete) + '</div>';
+    btn.addEventListener('click', () => {
+      state.currentItem = item;
+      state.currentItemCtx = buildCtx(item);
+      runScenario(item);
+    });
+    list.appendChild(btn);
+  });
+}
+
+/* ---------- Visão operador ---------- */
+function renderOperator() {
+  const t = SIM.totais;
+  const kpis = [
+    ['Solicitações', t.solicitacoes_recebidas, 'período ' + SIM.periodo.inicio + ' a ' + SIM.periodo.fim, ''],
+    ['Contratos aceitos', t.contratos_aceitos, t.propostas_geradas + ' propostas geradas', ''],
+    ['Cobranças geradas', brl(t.cobrancas_geradas), 'Carteira VIP', ''],
+    ['Recebido (Pago)', brl(t.cobranca_recebida), 'status verde', 'good'],
+    ['Pendente (amarelo)', brl(t.cobranca_pendente), 'sem programação até pagar', 'warn'],
+    ['Taxa de cancelamento', brl(t.taxa_cancelamento_retida), 'retida em cancelamentos', 'warn'],
+    ['Reembolsos devidos', brl(t.reembolsos_devidos), 'prazo de até 10 dias úteis', 'warn'],
+    ['Margem realizada ativa', brl(t.margem_realizada_ativa), 'recebido ativo − custo frota', 'good']
+  ];
+  document.getElementById('kpiGrid').innerHTML = kpis.map(k =>
+    '<div class="kpi ' + k[3] + '"><div class="label">' + esc(k[0]) + '</div>' +
+    '<div class="value">' + (typeof k[1] === 'number' ? k[1] : esc(k[1])) + '</div>' +
+    '<div class="sub">' + esc(k[2]) + '</div></div>'
+  ).join('');
+
+  const funnel = [
+    ['Solicitações', t.solicitacoes_recebidas],
+    ['Cotações', t.cotacoes_realizadas],
+    ['Propostas', t.propostas_geradas],
+    ['Aceites', t.contratos_aceitos],
+    ['Aguard. lote', t.aguardando_lote],
+    ['Aguard. logística', t.aguardando_logistica],
+    ['Aguard. aceite', t.aguardando_aceite],
+    ['Aguard. pagamento', t.aguardando_pagamento],
+    ['Em trânsito', t.em_transito],
+    ['Finalizados', t.finalizados + t.finalizados_com_pendencia],
+    ['NÃO VENDA', t.nao_vendas],
+    ['Cancelados', t.cancelados_sem_onus + t.cancelados_com_taxa + t.cancelados_reembolso_integral]
+  ];
+  document.getElementById('funnel').innerHTML = funnel.map((f, i) =>
+    '<div class="funnel-step"><span>' + esc(f[0]) + '</span><b>' + f[1] + '</b></div>' +
+    (i < funnel.length - 1 ? '<span class="funnel-arrow">→</span>' : '')
+  ).join('');
+
+  const body = document.getElementById('itemsBody');
+  body.innerHTML = SIM.itens.map(item => {
+    const rota = (item.origem || '?') + ' → ' + (item.destino || '?');
+    const cotacaoTexto = item.frete_cliente !== null && item.frete_cliente !== undefined
+      ? brl(item.frete_cliente) + '<br><span class="sub">' + (item.calculo ? item.calculo.prazo_dias + ' dias' : '') + '</span>'
+      : '<span class="badge muted">sem rota</span>';
+    const prop = item.proposta;
+    const propTexto = prop
+      ? '<span class="badge ' + (prop.status === 'aceita' ? 'ok' : prop.status === 'recusada' ? 'bad' : 'warn') + '">' +
+        esc(prop.status === 'aceita' ? 'Aceita · De Acordo' : prop.status === 'recusada' ? 'Recusada' : 'Sem retorno') + '</span>' +
+        '<br><span class="sub">' + esc(prop.rd_etapa) + '</span>'
+      : '—';
+    const cob = item.carteira;
+    const cobTexto = cob
+      ? '<span class="badge ' + (cob.status === 'pago' ? 'ok' : cob.status === 'pendente' ? 'warn' : 'muted') + '">' +
+        (cob.status === 'pago' ? 'Pago (verde)' : cob.status === 'pendente' ? 'Pendente (amarelo)' : 'Cancelado') + '</span>' +
+        '<br><span class="sub">' + esc(cob.forma) + ' · ' + brl(cob.valor) + '</span>'
+      : '—';
+    const prog = item.programacao;
+    const entTexto = prog
+      ? esc(prog.status) + '<br><span class="sub">' + esc((prog.documentos || []).join(', ')) +
+        '</span>' + (item.status_entrega === 'entregue' ? '<br><span class="sub">entrega ' + esc(item.data_entrega || '—') + '</span>' : '')
+      : '—';
+    return '<tr data-id="' + esc(item.id) + '">' +
+      '<td><b>' + esc(item.id) + '</b><br><span class="sub">' + esc(item.lote || '') + '</span></td>' +
+      '<td>' + esc(item.cliente) + '<br><span class="sub">' + esc(item.contato || '') + '</span></td>' +
+      '<td>' + esc(rota) + '</td>' +
+      '<td>' + esc(item.servico || '—') + '</td>' +
+      '<td>' + cotacaoTexto + '</td>' +
+      '<td>' + propTexto + '</td>' +
+      '<td>' + cobTexto + '</td>' +
+      '<td>' + entTexto + '</td>' +
+      '<td>' + statusBadge(item.status) + '</td>' +
+      '</tr>';
+  }).join('');
+  body.querySelectorAll('tr').forEach(tr => {
+    tr.addEventListener('click', () => openDetail(tr.dataset.id));
+  });
+
+  const lists = document.getElementById('opLists');
+  const cards = [];
+  const fin = SIM.pendencias_financeiras || [];
+  cards.push('<div class="op-list-card"><h3>Pendências financeiras (' + fin.length + ')</h3><ul>' +
+    (fin.length ? fin.map(p => '<li><b>' + esc(p.solicitacao_id) + '</b> · ' + esc(p.tipo) + ' · ' +
+      brl(p.valor) + ' · <b>' + esc(p.status) + '</b><br>' + esc(p.recomendacao || '') + '</li>').join('')
+      : '<li>Nenhuma.</li>') + '</ul></div>');
+  const op = SIM.pendencias_operacionais || [];
+  const log = SIM.pendencias_logistica || [];
+  cards.push('<div class="op-list-card"><h3>Pendências operacionais e logística (' + (op.length) + ')</h3><ul>' +
+    ((op.length || log.length) ? op.map(p => '<li><b>' + esc(p.solicitacao_id) + '</b> · ' + esc(p.tipo) +
+      (p.recomendacao ? '<br>' + esc(p.recomendacao) : '') + '</li>').join('') +
+      log.map(p => '<li><b>' + esc(p.solicitacao_id) + '</b> · rota sem tabela · ' + esc(p.rota) +
+        '<br>responsável: ' + esc(p.responsavel) + ' · sugestão ' + brl(p.valor_manual_sugerido) +
+        ' / ' + esc(p.prazo_manual_sugerido) + ' dias</li>').join('')
+      : '<li>Nenhuma.</li>') + '</ul></div>');
+  const fora = SIM.itens_fora_do_fechamento || [];
+  cards.push('<div class="op-list-card"><h3>Fora do fechamento (' + fora.length + ')</h3><ul>' +
+    (fora.length ? fora.map(p => '<li><b>' + esc(p.solicitacao_id) + '</b> · ' + esc(p.status) +
+      '<br>' + esc(p.motivo || '') + '</li>').join('') : '<li>Nenhum.</li>') + '</ul></div>');
+  const nfs = SIM.itens.filter(i => i.nota_fiscal);
+  cards.push('<div class="op-list-card"><h3>Notas fiscais / Placcar (' + nfs.length + ')</h3><ul>' +
+    (nfs.length ? nfs.map(i => '<li><b>' + esc(i.id) + '</b> · NF ' + brl(i.nota_fiscal.valor_nota) +
+      ' x Placcar ' + brl(i.nota_fiscal.valor_lancado_placcar) + ' · <b>' + esc(i.nota_fiscal.status) +
+      '</b><br>' + esc(i.nota_fiscal.regra) + '</li>').join('') : '<li>Nenhuma.</li>') + '</ul></div>');
+  lists.innerHTML = cards.join('');
+
+  document.getElementById('opNote').innerHTML =
+    '<strong>Responsável pelo fechamento:</strong> ' + esc(SIM.responsavel || 'Gestor') +
+    ' · <strong>' + esc(SIM.controle_3 || 'Controle 3 = Central') + '</strong><br>' +
+    '<strong>Regra da NF:</strong> ' + esc(SIM.regra_nf_prestador || '') + '<br>' +
+    '<strong>Regra do pagamento:</strong> ' + esc(SIM.regra_pagamento || '') + '<br>' +
+    '<strong>Tabela:</strong> <code>' + esc(SIM.tabela_versao) + '</code> · ' +
+    '<strong>Trilha:</strong> ' + SIM.total_eventos + ' eventos em <code>eventos.jsonl</code> · ' +
+    'Relatório completo em <code>saida/relatorio.md</code>.'
+}
+
+function kv(label, value) {
+  return '<div class="kv"><span>' + esc(label) + '</span><span>' + value + '</span></div>';
+}
+function openDetail(id) {
+  const item = SIM.itens.find(i => i.id === id);
+  if (!item) return;
+  const calc = item.calculo;
+  const det = calc && calc.detalhe ? calc.detalhe : {};
+  const prop = item.proposta;
+  const contrato = prop && prop.contrato ? prop.contrato : null;
+  const cob = item.carteira;
+  const prog = item.programacao;
+  const fin = item.finalizacao;
+  const reb = item.reembolso;
+  const nota = item.nota_fiscal;
+
+  let html = '<div class="drawer-head"><div><h2>' + esc(item.id) + ' · ' + esc(item.cliente) + '</h2>' +
+    '<p>' + esc(item.lote || '') + ' · contato ' + esc(item.contato || '—') + ' · ' + esc(item.origem || '?') + ' → ' + esc(item.destino || '?') + '</p></div>' +
+    '<button class="drawer-close" id="closeDrawer">✕</button></div>';
+  html += '<div style="margin-bottom:8px">' + statusBadge(item.status) + '</div>';
+  html += '<div class="detail-box"><b>Motivo:</b> ' + esc(item.motivo || '—') + '</div>';
+
+  html += '<h3>Cotação e contrato</h3><div class="detail-box">';
+  html += kv('Serviço', esc(item.servico || '—'));
+  if (calc) {
+    html += kv('Km / faixa', esc(calc.km) + ' km · ' + esc(calc.faixa));
+    html += kv('Prazo da tabela', esc(calc.prazo_dias) + ' dias');
+    html += kv('Frete cliente', brl(calc.frete_cliente));
+    html += kv('Valor moto (65%)', brl(calc.valor_moto));
+    html += kv('Custo frota própria', brl(calc.custo_frota));
+    html += kv('Margem prevista', brl(calc.margem_prevista));
+    html += kv('Origem do preço', esc(calc.origem_preco));
+    if (det.padrao_tabela) {
+      html += kv('Tabela PADRAO / Rápido / Express', brl(det.padrao_tabela) + ' / ' + brl(det.rapido_tabela) + ' / ' + brl(det.express_tabela));
+    }
+    if (det.aprovador) {
+      html += kv('Aprovação logística', esc(det.aprovador) + ' — ' + esc(det.justificativa || ''));
+    }
+  } else {
+    html += kv('Rota', '<span class="badge warn">sem tabela</span>');
+    if (item.km_estimado) html += kv('Km estimado', esc(item.km_estimado));
+    if (item.valor_manual_sugerido) html += kv('Sugestão de valor / prazo', brl(item.valor_manual_sugerido) + ' / ' + esc(item.prazo_manual_sugerido || '—') + ' dias');
+  }
+  if (prop && contrato) {
+    html += kv('Contrato', esc(contrato.id) + ' · ' + esc(prop.status));
+    html += kv('Valor e prazo no contrato', brl(contrato.valor_frete) + ' · ' + esc(contrato.prazo_dias) + ' dias (+' + esc(contrato.tolerancia_prazo_dias) + ' de tolerância)');
+    html += kv('Aceite', esc(prop.aceite_texto || prop.aceite) + ' · etapa RD: ' + esc(prop.rd_etapa));
+  }
+  html += '</div>';
+
+  html += '<h3>Carteira VIP</h3><div class="detail-box">';
+  if (cob) {
+    html += kv('Status', '<span class="status-dot ' + (cob.status === 'pago' ? 'green' : cob.status === 'pendente' ? 'yellow' : '') + '"></span>' + esc(cob.status) + ' (' + esc(cob.status_cor) + ')');
+    html += kv('Forma / valor', esc(cob.forma) + ' · ' + brl(cob.valor));
+    html += kv('Enviado à programação', cob.enviado_programacao ? 'sim' : 'não');
+    html += kv('Ações disponíveis', (cob.pix_cancelavel ? 'cancelar Pix ' : '') + (cob.pode_excluir ? 'excluir' : '') || '—');
+    html += kv('Observação', esc(cob.observacao || '—'));
+  } else {
+    html += kv('Cobrança', 'não gerada');
+  }
+  html += '</div>';
+
+  html += '<h3>Programação, entrega e documentos</h3><div class="detail-box">';
+  if (prog) {
+    html += kv('Status', esc(prog.status));
+    html += kv('Agendamento', esc(prog.agendamento));
+    html += kv('Documentos', esc((prog.documentos || []).join(', ')));
+    html += kv('Prazo', esc(prog.prazo_dias) + ' dias · base ' + esc(prog.data_base || '—'));
+    html += kv('Limite / +50%', esc(prog.prazo_limite_entrega || '—') + ' / ' + esc(prog.prazo_limite_com_tolerancia || '—'));
+    html += kv('Entrega', esc(prog.data_entrega || '—') + (prog.dentro_do_prazo === null ? '' : (prog.dentro_do_prazo ? ' · no prazo' : (prog.dentro_da_tolerancia ? ' · dentro da tolerância' : ' · fora da tolerância'))));
+  } else {
+    html += kv('Programação', 'não enviada (depende de pagamento)');
+  }
+  if (fin) {
+    html += kv('Finalização', esc(fin.status) + ' · ' + esc(fin.consultor_responsavel));
+    html += kv('Termo de Vistoria', esc(fin.termo_vistoria));
+    html += kv('Comprovante', esc(fin.comprovante || '—'));
+  }
+  html += '</div>';
+
+  if (reb || item.cancelamento) {
+    html += '<h3>Cancelamento</h3><div class="detail-box">';
+    const base = reb ? reb.base : (item.cancelamento && item.cancelamento.base);
+    html += kv('Base contratual', esc(base || '—'));
+    if (reb) {
+      html += kv('Valor pago / taxa', brl(reb.valor_pago) + ' / ' + brl(reb.taxa));
+      html += kv('Reembolso / crédito', brl(reb.reembolso) + ' / ' + brl(reb.credito_contratada));
+      html += kv('Prazo do reembolso', esc(reb.prazo_reembolso_dias_uteis || 0) + ' dias úteis');
+    }
+    html += '</div>';
+  }
+
+  if (nota) {
+    html += '<h3>Nota fiscal do prestador x Placcar</h3><div class="detail-box">';
+    html += kv('NF / Placcar', brl(nota.valor_nota) + ' / ' + brl(nota.valor_lancado_placcar));
+    html += kv('Divergência', brl(nota.divergencia) + ' · ' + esc(nota.status));
+    html += kv('Regra', esc(nota.regra));
+    html += '</div>';
+  }
+
+  html += '<h3>Exceções e ocorrências</h3><div class="detail-box">';
+  if (item.ocorrencias && item.ocorrencias.length) {
+    html += item.ocorrencias.map(o =>
+      '<div class="occ-item"><b>' + esc(o.codigo) + '</b> · ' + esc(o.severidade) + '<br>' +
+      esc(o.descricao) + '<br><span style="color:#8696a0">' + esc(o.recomendacao) + '</span></div>'
+    ).join('');
+  } else {
+    html += 'Nenhuma ocorrência.';
+  }
+  html += '</div>';
+
+  html += '<div class="drawer-actions">' +
+    '<button id="btnVerConversa">📱 Ver conversa deste cliente</button>' +
+    '<button class="neutral" id="btnFecharDrawer">Fechar</button></div>';
+
+  const drawer = document.getElementById('detailDrawer');
+  drawer.innerHTML = html;
+  document.getElementById('detailOverlay').hidden = false;
+  document.getElementById('closeDrawer').addEventListener('click', closeDetail);
+  document.getElementById('btnFecharDrawer').addEventListener('click', closeDetail);
+  document.getElementById('btnVerConversa').addEventListener('click', () => {
+    closeDetail();
+    switchView('cliente');
+    state.currentItem = item;
+    state.currentItemCtx = buildCtx(item);
+    runScenario(item);
+  });
+}
+function closeDetail() { document.getElementById('detailOverlay').hidden = true; }
+
+function switchView(view) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === view));
+  document.querySelectorAll('.view').forEach(v => v.classList.toggle('active', v.id === 'view-' + view));
+}
 
 function mostrarErro(mensagem) {
   const banner = document.getElementById('errorBanner');
@@ -751,56 +1240,37 @@ function mostrarErro(mensagem) {
   }
   console.error(mensagem);
 }
-
-window.addEventListener('error', event => {
-  mostrarErro(event.message || 'erro de script');
-});
+window.addEventListener('error', event => mostrarErro(event.message || 'erro de script'));
 window.addEventListener('unhandledrejection', event => {
   const r = event.reason;
   mostrarErro(r && r.message ? r.message : String(r));
 });
 
-async function iniciarUmaVez() {
-  if (fluxoIniciado) return;
-  fluxoIniciado = true;
-  try {
-    await iniciarFluxo();
-  } catch (err) {
-    mostrarErro(err && err.message ? err.message : String(err));
-  }
-}
-
 function boot() {
-  try {
-    updatePanel();
-    document.getElementById('eventCount').textContent = ` Trilha: ${SIM.total_eventos} eventos.`;
-    const t = state.totais;
-    const inicial = SIM.itens.length;
-    botMsg(
-      bubbleResumoInicial() +
-      `\n\nResumo do arquivo: <b>${inicial}</b> entregas, <b>${t.entregas_cobradas}</b> já aprovadas para cobrança e ` +
-      `<b>${state.pendentes.length}</b> aguardando decisão.`,
-      {
-        buttons: [
-          { label: '▶ Iniciar fluxo', kind: '', onClick: async () => { await iniciarUmaVez(); } }
-        ]
-      }
-    );
-    updatePanel();
-    setTimeout(() => {
-      const botao = document.querySelector('.quick-btn');
-      if (botao && !botao.disabled) botao.click();
-    }, 1200);
-  } catch (err) {
-    mostrarErro(err && err.message ? err.message : String(err));
+  renderScenarioList();
+  renderOperator();
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click', () => switchView(tab.dataset.view));
+  });
+  document.getElementById('speedBtn').addEventListener('click', () => {
+    state.speed = state.speed === 1 ? 4 : 1;
+    document.getElementById('speedBtn').textContent = state.speed === 1 ? '⚡ 1x' : '⚡ 4x';
+  });
+  document.getElementById('sendBtn').addEventListener('click', handleSend);
+  composerInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); handleSend(); }
+  });
+  document.getElementById('detailOverlay').addEventListener('click', e => {
+    if (e.target.id === 'detailOverlay') closeDetail();
+  });
+  // abre a primeira conversa (DL-2001) para demonstrar o contato e a captação do frete
+  const primeiro = SIM.itens[0];
+  if (primeiro) {
+    state.currentItem = primeiro;
+    state.currentItemCtx = buildCtx(primeiro);
+    runScenario(primeiro);
   }
 }
-
-document.getElementById('speedBtn').addEventListener('click', () => {
-  state.speed = state.speed === 1 ? 4 : 1;
-  document.getElementById('speedBtn').textContent = state.speed === 1 ? '⚡ 1x' : '⚡ 4x';
-});
-
 boot();
 </script>
 </body>
